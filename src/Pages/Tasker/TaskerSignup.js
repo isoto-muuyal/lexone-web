@@ -49,7 +49,8 @@ class TaskerSignup extends Component {
             uiconfig_state : {},
             general_info : {},
             loc_readonly : false,
-            is_loading : false
+            is_loading : false,
+            manual_location : false
         }
     }
     componentDidMount = () => {
@@ -99,11 +100,22 @@ class TaskerSignup extends Component {
             })
         }, function(error) {
             console.log('safari_error',error);
+            rm.setState({ is_loading : false });
             Toast.fire({
                 icon: 'warning',
                 title: "Please allow location, on Browser!"
             });
+        }, { timeout : 10000, maximumAge : 60000 });
+    }
+    enter_address_manually = (e) => {
+        e.preventDefault();
+        this.setState({
+            loc_readonly : false,
+            is_loading : false,
+            location_err : '',
+            manual_location : true
         });
+        document.getElementById('location').focus();
     }
     firebaseui_loads() {
         const config = {
@@ -135,7 +147,7 @@ class TaskerSignup extends Component {
                         size: 'invisible', // 'invisible' or 'compact'
                         badge: 'bottomleft' //' bottomright' or 'inline' applies to invisible.
                     },
-                    defaultCountry: 'IN'
+                    defaultCountry: 'MX'
                 }
             ],
             callbacks: {
@@ -542,7 +554,7 @@ class TaskerSignup extends Component {
                                     {/* LexOne: this is the lawyer's office address. */}
                                     <FloatingInputs labelName={ i18next.t('Office address') }>
 
-                                        <input type="text" name="location" id="location" onFocus={ this.state.general_info && this.state.general_info.instant_location === 'false' ? this.trigger_location_autocomplete : this.get_geo_location } onChange={(e) => this.setState({location : e.target.value})} readOnly={this.state.loc_readonly} placeholder=" " value={this.state.location} autoComplete="off" />
+                                        <input type="text" name="location" id="location" onFocus={ this.state.manual_location ? undefined : (this.state.general_info && this.state.general_info.instant_location === 'false' ? this.trigger_location_autocomplete : this.get_geo_location) } onChange={(e) => this.setState({location : e.target.value})} readOnly={this.state.loc_readonly} placeholder=" " value={this.state.location} autoComplete="off" />
                                         {
                                             this.state.is_loading === true &&
                                             <Loader
@@ -553,7 +565,10 @@ class TaskerSignup extends Component {
                                                 width={20}
                                             />
                                         }
-                                        
+                                        {
+                                            !this.state.manual_location &&
+                                            <a href="#" className="d-block fM font-sm mt-1" onClick={this.enter_address_manually}>{ i18next.t("Enter address manually") }</a>
+                                        }
                                         <p className="text-danger" id="location_err">{this.state.location_err}</p>
                                     </FloatingInputs>
 

@@ -79,7 +79,7 @@ class UserLogin extends React.Component {
                         badge: 'bottomleft' //' bottomright' or 'inline' applies to invisible.
                     },
                     //defaultCountry: 'SG', // Singapore
-                    defaultCountry: 'IN',
+                    defaultCountry: 'MX',
                 }
             ],
             callbacks: {

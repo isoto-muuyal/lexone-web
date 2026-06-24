@@ -196,7 +196,7 @@ class EditProfileSettings extends Component {
                         size: 'invisible', // 'invisible' or 'compact'
                         badge: 'bottomleft' //' bottomright' or 'inline' applies to invisible.
                     },
-                    defaultCountry: 'IN',
+                    defaultCountry: 'MX',
                 }
             ],
             callbacks: {
