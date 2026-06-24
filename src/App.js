@@ -110,7 +110,9 @@ class App extends Component {
     }
   }
   handleAuthInvalidated = () => {
-    this.setState({ user_info: null });
+    if(this.state.user_info !== null) {
+      this.setState({ user_info: null });
+    }
   }
   async get_appdefault(){ 
     if(localStorage.getItem('general_info') !== null) {
