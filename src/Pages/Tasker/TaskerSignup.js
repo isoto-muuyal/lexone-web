@@ -53,12 +53,16 @@ class TaskerSignup extends Component {
         }
     }
     componentDidMount = () => {
-        const general_info = JSON.parse(localStorage.getItem('general_info'));
+        const stored_general_info = localStorage.getItem('general_info');
+        const general_info = stored_general_info ? JSON.parse(stored_general_info) : {};
         this.setState({ general_info : general_info });
         // this.state.general_info.instant_location === "false" ? this.autocomplete(document.getElementById("myInput"), this.state.general_info.cities) : ds;
     }
     trigger_location_autocomplete = () => {
-        this.autocomplete(document.getElementById("location"), this.state.general_info.cities);
+        const cities = this.state.general_info && Array.isArray(this.state.general_info.cities)
+            ? this.state.general_info.cities
+            : [];
+        this.autocomplete(document.getElementById("location"), cities);
         var el = document.getElementById('location');
         el.dispatchEvent(new Event('input'));
     }
@@ -538,7 +542,7 @@ class TaskerSignup extends Component {
                                     {/* LexOne: this is the lawyer's office address. */}
                                     <FloatingInputs labelName={ i18next.t('Office address') }>
 
-                                        <input type="text" name="location" id="location" onFocus={ this.state.general_info.instant_location === 'false' ? this.trigger_location_autocomplete : this.get_geo_location } onChange={(e) => this.setState({location : e.target.value})} readOnly={this.state.loc_readonly} placeholder=" " value={this.state.location} autoComplete="off" />
+                                        <input type="text" name="location" id="location" onFocus={ this.state.general_info && this.state.general_info.instant_location === 'false' ? this.trigger_location_autocomplete : this.get_geo_location } onChange={(e) => this.setState({location : e.target.value})} readOnly={this.state.loc_readonly} placeholder=" " value={this.state.location} autoComplete="off" />
                                         {
                                             this.state.is_loading === true &&
                                             <Loader
