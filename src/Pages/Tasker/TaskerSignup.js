@@ -117,6 +117,84 @@ class TaskerSignup extends Component {
         });
         document.getElementById('location').focus();
     }
+    dataURLtoFile = (dataurl, filename) => {
+        var arr = dataurl.split(','), mime = arr[0].match(/:(.*?);/)[1],
+        bstr = atob(arr[1]), n = bstr.length, u8arr = new Uint8Array(n);
+        while(n--){
+        u8arr[n] = bstr.charCodeAt(n);
+        }
+      return new File([u8arr], filename, {type:mime});
+    }
+    social_signin = (social_is) => {
+        var provider = null;
+        if(social_is === 'google') {
+            provider = new firebase.auth.GoogleAuthProvider();
+        }
+        else {
+            provider = new firebase.auth.FacebookAuthProvider();
+        }
+
+        var rm = this;
+        firebase.auth()
+        .signInWithPopup(provider)
+        .then((result) => {
+            var user = result.user;
+            var social_user_info = user.providerData[0];
+            let url = social_user_info.photoURL;
+            var file_obj = [];
+
+            const toDataURL = url => fetch(url)
+            .then(response => response.blob())
+            .then(blob => new Promise((resolve, reject) => {
+            const reader = new FileReader()
+            reader.onloadend = () => resolve(reader.result)
+            reader.onerror = reject
+            reader.readAsDataURL(blob)
+            }))
+            toDataURL(url)
+            .then(dataUrl => {
+                var fileData = rm.dataURLtoFile(dataUrl, "imageName.jpg");
+                file_obj.push(fileData)
+            })
+            const config = {
+                headers : {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                }
+            }
+            const params = new URLSearchParams();
+            params.append('name' , social_user_info.displayName);
+            params.append('email' , social_user_info.email);
+            params.append('login_id' , social_user_info.uid);
+            params.append('location' , rm.state.location);
+            if(social_user_info.providerId === "google.com") {
+                params.append('login_type' , 'google');
+            }
+            else {
+                params.append('login_type' , 'facebook');
+            }
+            params.append('device_token' , 'fromweb4sdf8s4fsf1s8f4d4wfw');
+            params.append('device_mode' , '0');
+            params.append('device_platform' , 'web');
+            params.append('language_type' , 'en');
+
+            axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/socialsignin`,params,config).then(res => {
+                if(res.data.status_code === 200)
+                {
+                    localStorage.setItem('user',JSON.stringify(res.data));
+                    localStorage.setItem('access_token',res.data.access_token);
+                    rm.props.history.push('/');
+                    window.location.reload(false);
+                }
+                else
+                {
+                    rm.setState({ t_and_c_err : res.data.message });
+                    rm.props.history.push('/tasker/tasker-login');
+                }
+            })
+        }).catch((error) => {
+            console.log(error);
+        });
+    }
     firebaseui_loads() {
         const config = {
             apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
@@ -618,7 +696,16 @@ class TaskerSignup extends Component {
                                 </div>
                             </div>
                             }
-                            
+                            <div className="authenticateField">
+                                <div className="text-center p-3">
+                                    <p className="mb-0"> {i18next.t('Login with social')}</p>
+                                    <div className="d-flex justify-content-center mt-3">
+                                        <div className="socialIcon cursorPointer">
+                                            <img onClick={ (e)=> { e.stopPropagation(); this.social_signin('google'); } } src={require("../../assets/icons/social/google.png")} alt="" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
