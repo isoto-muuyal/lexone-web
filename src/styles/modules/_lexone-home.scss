@@ -414,6 +414,60 @@
   }
 }
 
+.lexone-hero-compact {
+  min-height: 38vh;
+}
+
+.lexone-hero-title-sm {
+  margin: 0 0 16px;
+  font-family: "AvertaBold", Georgia, serif;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.1;
+  color: $accentClr;
+}
+
+.lexone-role-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.lexone-role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 220px;
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(10, 33, 77, 0.12);
+  }
+}
+
+.lexone-role-card .lexone-card-icon {
+  position: static;
+  opacity: 1;
+  margin-bottom: 16px;
+}
+
+.lexone-role-card-cta {
+  margin-top: auto;
+  padding-top: 16px;
+  font-family: "AvertaSemiBold";
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: $lexNavy;
+}
+
+@media (max-width: 991px) {
+  .lexone-role-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 991px) {
   .lexone-grid {
     grid-template-columns: 1fr;

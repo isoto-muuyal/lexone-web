@@ -1,10 +1,9 @@
 import React, { Component } from 'react';
 import { Link } from "react-router-dom";
 import FloatingInputs from "../../components/FloatingLabel";
-import { ArrowLeftOutlined,RightOutlined } from '@ant-design/icons';
+import { RightOutlined } from '@ant-design/icons';
 import { Checkbox, Button } from 'antd';
 import axios from 'axios';
-import StyledFirebaseAuth from 'react-firebaseui/StyledFirebaseAuth';
 import firebase from 'firebase';
 import MetaDecorator from '../../components/MetaDecorator';
 import Swal from 'sweetalert2';
@@ -43,10 +42,8 @@ class TaskerSignup extends Component {
             password_err : '',
             c_password_err : '',
             t_and_c_err : '',
-            form_has_err : false,
             m_ex_err : 0,
             e_ex_err : 0,
-            uiconfig_state : {},
             general_info : {},
             loc_readonly : false,
             is_loading : false,
@@ -194,52 +191,6 @@ class TaskerSignup extends Component {
         }).catch((error) => {
             console.log(error);
         });
-    }
-    firebaseui_loads() {
-        const config = {
-            apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
-            authDomain: process.env.REACT_APP_FIREBASE_AUTHDOMAIN,
-            databaseURL: process.env.REACT_APP_FIREBASE_DBURL,
-            projectId: process.env.REACT_APP_FIREBASE_PROID,
-            storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET,
-            messagingSenderId: process.env.REACT_APP_FIREBASE_MSG_SENDID,
-            appId: process.env.REACT_APP_FIREBASE_APP_ID,
-            measurementId: process.env.REACT_APP_FIREBASE_MEASURE_ID
-        };
-        
-        if (!firebase.apps.length) {
-            firebase.initializeApp(config);
-        }
-        const rm = this;
-        const uiconfig = {
-            // Popup signin flow rather than redirect flow.
-            signInFlow: 'popup',
-            // Redirect to /signedIn after sign in is successful. Alternatively you can provide a callbacks.signInSuccess function.
-            signInSuccessUrl: '/signedIn',
-            // We will display Google and Facebook as auth providers.
-            signInOptions: [
-                {
-                    provider: firebase.auth.PhoneAuthProvider.PROVIDER_ID,
-                    recaptchaParameters: {
-                        type: 'image', // 'audio'
-                        size: 'invisible', // 'invisible' or 'compact'
-                        badge: 'bottomleft' //' bottomright' or 'inline' applies to invisible.
-                    },
-                    defaultCountry: 'MX'
-                }
-            ],
-            callbacks: {
-                signInSuccessWithAuthResult: function(authResult, redirectUrl) {
-                    var verified_phone_no = authResult['user']['phoneNumber'];
-                    rm.setState({ mobilenumber : verified_phone_no,form_has_err : false })
-                    rm.mobile_already_exists();
-                }	
-            }
-        };
-        rm.setState({
-            uiconfig_state : uiconfig,
-        });
-        
     }
     save_tasker = () => {
         const config = {
@@ -590,13 +541,7 @@ class TaskerSignup extends Component {
             this.setState({t_and_c_err:''});
         }
         if(err === 0) {
-            
             this.save_tasker();
-        }
-        else {
-            this.setState({
-                form_has_err : false
-            });
         }
     }
     render() {
@@ -611,7 +556,6 @@ class TaskerSignup extends Component {
                                 <div className="align-self-center">  <h4 className="fB mb-0">{ i18next.t('Signup to Join') }</h4></div>
                                 <div className="align-self-center">   <Link to="/user/user-login">  <div className='d-flex'><h6 className="mb-0 fM primaryClr">{i18next.t('User Login')} </h6> <RightOutlined className="primaryClr align-self-end ml-1" /> </div></Link></div>
                             </div>
-                            { this.state.form_has_err === false ? 
                             <div className="authenticateField mb-4">
                                 <div className="d-flex justify-content-around border-bottom p-3">
                                     <span ><Link to="/tasker/tasker-login" className="txtClr fM">{ i18next.t('Login') }</Link></span>
@@ -652,7 +596,7 @@ class TaskerSignup extends Component {
 
                                     <FloatingInputs labelName={ i18next.t("Mobile Number") }>
                                         {/* <span className="tick"></span> */}
-                                        <input type="text" name="mobile" onMouseDown={ (e) => { e.stopPropagation(); this.setState({ form_has_err :true }); this.firebaseui_loads(); } } placeholder=" " onChange={(e) => this.setState({mobilenumber : e.target.value})} value={this.state.mobilenumber}  />
+                                        <input type="text" name="mobile" placeholder=" " onChange={(e) => this.setState({mobilenumber : e.target.value})} onBlur={this.mobile_already_exists} value={this.state.mobilenumber}  />
                                         <p className="text-danger" id="mobile_err">{this.state.mobile_err}</p>
                                     </FloatingInputs>
                                     <FloatingInputs labelName={ i18next.t("Password") }>
@@ -683,19 +627,6 @@ class TaskerSignup extends Component {
 
                                 </form>
                             </div>
-                            :
-                            <div className="authenticateField mb-4">
-                                <div className="d-flex p-3 align-items-center hover-cont"
-                                onClick={ ()=>{ this.setState({ form_has_err : false }) }  }> 
-                                    <ArrowLeftOutlined  />
-                                    &nbsp;
-                                    <span>{ i18next.t("Back") } </span>
-                                </div>
-                                <div className="floatingLabelStyle p-4 pb-5 text-center">
-                                    <StyledFirebaseAuth uiConfig={ this.state.uiconfig_state } firebaseAuth={firebase.auth()}/>
-                                </div>
-                            </div>
-                            }
                             <div className="authenticateField">
                                 <div className="text-center p-3">
                                     <p className="mb-0"> {i18next.t('Login with social')}</p>

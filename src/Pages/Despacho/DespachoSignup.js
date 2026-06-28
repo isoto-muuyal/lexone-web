@@ -1,0 +1,166 @@
+import React, { Component } from 'react';
+import { Link } from 'react-router-dom';
+import FloatingInputs from '../../components/FloatingLabel';
+import { RightOutlined } from '@ant-design/icons';
+import { Button } from 'antd';
+import axios from 'axios';
+import MetaDecorator from '../../components/MetaDecorator';
+import i18next from 'i18next';
+
+const validEmailRegex = RegExp(/^[a-zA-Z0-9.!#$%&’*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$/i);
+
+class DespachoSignup extends Component {
+    constructor(props) {
+        super(props);
+        this.state = {
+            contact_name: '',
+            contact_email: '',
+            pin: '',
+            c_pin: '',
+            address: '',
+            office_address: '',
+            contact_name_err: '',
+            contact_email_err: '',
+            pin_err: '',
+            c_pin_err: '',
+            address_err: '',
+            office_address_err: '',
+            submit_err: '',
+        };
+    }
+
+    save_despacho = () => {
+        const config = {
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        };
+        const params = new URLSearchParams();
+        params.append('contact_name', this.state.contact_name);
+        params.append('contact_email', this.state.contact_email);
+        params.append('pin', this.state.pin);
+        params.append('address', this.state.address);
+        params.append('office_address', this.state.office_address);
+        params.append('device_platform', 'web');
+
+        axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/despacho/signup`, params, config).then((res) => {
+            if (res.data.status_code === 200) {
+                localStorage.setItem('user', JSON.stringify(res.data));
+                localStorage.setItem('access_token', res.data.access_token);
+                this.props.history.push('/despacho/dashboard');
+                window.location.reload(false);
+            } else {
+                this.setState({ submit_err: res.data.message });
+            }
+        });
+    };
+
+    submit = (event) => {
+        event.preventDefault();
+        let err = 0;
+
+        if (this.state.contact_name.trim() === '') {
+            this.setState({ contact_name_err: i18next.t('Name is required!') });
+            err++;
+        } else {
+            this.setState({ contact_name_err: '' });
+        }
+
+        if (this.state.contact_email.trim() === '') {
+            this.setState({ contact_email_err: i18next.t('Email is required!') });
+            err++;
+        } else if (!validEmailRegex.test(this.state.contact_email)) {
+            this.setState({ contact_email_err: i18next.t('Email is Invalid') });
+            err++;
+        } else {
+            this.setState({ contact_email_err: '' });
+        }
+
+        if (!/^\d{4}$/.test(this.state.pin)) {
+            this.setState({ pin_err: i18next.t('LexOne Pin Must Be 4 Digits') });
+            err++;
+        } else {
+            this.setState({ pin_err: '' });
+        }
+
+        if (this.state.c_pin !== this.state.pin) {
+            this.setState({ c_pin_err: i18next.t('LexOne Pin Mismatch') });
+            err++;
+        } else {
+            this.setState({ c_pin_err: '' });
+        }
+
+        if (this.state.address.trim() === '') {
+            this.setState({ address_err: i18next.t('Location is required!') });
+            err++;
+        } else {
+            this.setState({ address_err: '' });
+        }
+
+        if (this.state.office_address.trim() === '') {
+            this.setState({ office_address_err: i18next.t('Location is required!') });
+            err++;
+        } else {
+            this.setState({ office_address_err: '' });
+        }
+
+        if (err === 0) {
+            this.save_despacho();
+        }
+    };
+
+    render() {
+        return (
+            <React.Fragment>
+                <MetaDecorator title="| Despacho Signup" description="LexOne Despacho Signup Page" />
+                <div className="container">
+                    <div className="my-5">
+                        <div className="authenticateWidth user">
+                            <div className="d-flex justify-content-between mb-3">
+                                <div className="align-self-center"><h4 className="fB mb-0">{i18next.t('LexOne Despacho Signup Title')}</h4></div>
+                                <div className="align-self-center"><Link to="/despacho/despacho-login"><div className="d-flex"><h6 className="mb-0 fM primaryClr">{i18next.t('LexOne Role Card Login')}</h6> <RightOutlined className="primaryClr align-self-end ml-1" /></div></Link></div>
+                            </div>
+                            <div className="authenticateField mb-4">
+                                <form className="floatingLabelStyle p-4 py-5 px-sm-5">
+                                    <FloatingInputs labelName={i18next.t('LexOne Contact Name')}>
+                                        <input type="text" placeholder=" " onChange={(e) => this.setState({ contact_name: e.target.value })} value={this.state.contact_name} maxLength="50" />
+                                        <p className="text-danger">{this.state.contact_name_err}</p>
+                                    </FloatingInputs>
+
+                                    <FloatingInputs labelName={i18next.t('Email')}>
+                                        <input type="email" placeholder=" " onChange={(e) => this.setState({ contact_email: e.target.value })} value={this.state.contact_email} maxLength="100" />
+                                        <p className="text-danger">{this.state.contact_email_err}</p>
+                                    </FloatingInputs>
+
+                                    <FloatingInputs labelName={i18next.t('LexOne 4 Digit Pin')}>
+                                        <input type="password" inputMode="numeric" maxLength="4" placeholder=" " onChange={(e) => this.setState({ pin: e.target.value.replace(/\D/g, '') })} value={this.state.pin} />
+                                        <p className="text-danger">{this.state.pin_err}</p>
+                                    </FloatingInputs>
+
+                                    <FloatingInputs labelName={i18next.t('LexOne Confirm Pin')}>
+                                        <input type="password" inputMode="numeric" maxLength="4" placeholder=" " onChange={(e) => this.setState({ c_pin: e.target.value.replace(/\D/g, '') })} value={this.state.c_pin} />
+                                        <p className="text-danger">{this.state.c_pin_err}</p>
+                                    </FloatingInputs>
+
+                                    <FloatingInputs labelName={i18next.t('LexOne Contact Address')}>
+                                        <input type="text" placeholder=" " onChange={(e) => this.setState({ address: e.target.value })} value={this.state.address} maxLength="150" />
+                                        <p className="text-danger">{this.state.address_err}</p>
+                                    </FloatingInputs>
+
+                                    <FloatingInputs labelName={i18next.t('LexOne Office Address')}>
+                                        <input type="text" placeholder=" " onChange={(e) => this.setState({ office_address: e.target.value })} value={this.state.office_address} maxLength="150" />
+                                        <p className="text-danger">{this.state.office_address_err}</p>
+                                    </FloatingInputs>
+
+                                    <p className="text-center text-danger">{this.state.submit_err}</p>
+                                    <Button onClick={this.submit} size="large" className="PrimaryBtn lg fM my-4" block>{i18next.t('Signup')}</Button>
+                                    <p className="text-center mb-0 fM mt-3">{i18next.t('LexOne Already Have Account')} <Link to="/despacho/despacho-login">{i18next.t('LexOne Role Card Login')}</Link></p>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </React.Fragment>
+        );
+    }
+}
+
+export default DespachoSignup;

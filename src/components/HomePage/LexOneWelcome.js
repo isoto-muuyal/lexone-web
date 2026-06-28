@@ -15,7 +15,7 @@ const LexOneWelcome = () => {
                         <Link to="/user/user-signup" className="lexone-btn lexone-btn-gold">
                             {i18next.t('LexOne Find Lawyer CTA')} →
                         </Link>
-                        <Link to="/user/user-login" className="lexone-btn lexone-btn-outline">
+                        <Link to="/login" className="lexone-btn lexone-btn-outline">
                             {i18next.t('LexOne Sign In CTA')}
                         </Link>
                     </div>

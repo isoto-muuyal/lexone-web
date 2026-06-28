@@ -2,6 +2,13 @@ import React, {Component} from 'react';
 import { BrowserRouter, Route, Switch, Redirect } from 'react-router-dom';
 import { createBrowserHistory } from 'history';
 import Home from './Pages/Home';
+import RoleSelect from './Pages/RoleSelect';
+import DespachoSignup from './Pages/Despacho/DespachoSignup';
+import DespachoLogin from './Pages/Despacho/DespachoLogin';
+import AssistantDashboard from './Pages/Despacho/AssistantDashboard';
+import AdminLogin from './Pages/Admin/AdminLogin';
+import AdminDashboard from './Pages/Admin/AdminDashboard';
+import AccountPlan from './Pages/Tasker/AccountPlan';
 import UserLogin from './Pages/User/UserLogin';
 import UserSignup from './Pages/User/UserSignup';
 import ScrollRestoration from './components/ScrollRestoration';
@@ -155,6 +162,14 @@ class App extends Component {
                   <Route exact path="/reset-password/:user_id/:token" component={ResetPassword} />
                   <Route exact path="/tasker/tasker-login" component={(props) => this.state.user_info === null ?  (<TaskerLogin {...props}/>) : this.state.user_info.type === 'tasker' ? <Redirect to="/tasker"/> : <Redirect to="/"/>} />
                   <Route exact path="/tasker/tasker-signup" component={(props) => this.state.user_info === null ? (<TaskerSignup {...props}/>) : <Redirect to="/tasker"/>} />
+                  <Route exact path="/get-started" component={(props) => this.state.user_info === null ? (<RoleSelect {...props} mode="signup"/>) : <Redirect to="/"/>} />
+                  <Route exact path="/login" component={(props) => this.state.user_info === null ? (<RoleSelect {...props} mode="login"/>) : <Redirect to="/"/>} />
+                  <Route exact path="/despacho/despacho-signup" component={(props) => this.state.user_info === null ? (<DespachoSignup {...props}/>) : <Redirect to="/"/>} />
+                  <Route exact path="/despacho/despacho-login" component={(props) => this.state.user_info === null ? (<DespachoLogin {...props}/>) : <Redirect to="/"/>} />
+                  <Route exact path="/despacho/dashboard" component={(props) => this.state.user_info && this.state.user_info.type === 'despacho' ? (<AssistantDashboard {...props}/>) : (<Redirect to="/despacho/despacho-login"/>)} />
+                  <Route exact path="/admin/admin-login" component={(props) => this.state.user_info === null ? (<AdminLogin {...props}/>) : <Redirect to="/"/>} />
+                  <Route exact path="/admin/dashboard" component={(props) => this.state.user_info && this.state.user_info.type === 'admin' ? (<AdminDashboard {...props}/>) : (<Redirect to="/admin/admin-login"/>)} />
+                  <Route exact path="/tasker/account-plan" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<AccountPlan {...props}/>) : (<Redirect to="/tasker/tasker-login"/>)} />
                   <Route exact path="/user/professional-view/:cat_id/:sub_cat_id" component={(props) => this.state.user_info === null ? (<ProHowItWork {...props}/>) : this.state.user_info && this.state.user_info.type === 'user' ? (<ProHowItWork {...props}/>) : this.state.user_info.type === 'tasker' && <Redirect to="/tasker"/>} />       
                   <Route exact path="/user/marketplace-view/:cat_id/:sub_cat_id" component={(props) => this.state.user_info === null ? (<MarketPlace {...props}/>) : this.state.user_info && this.state.user_info.type === 'user' ? (<MarketPlace {...props}/>) : this.state.user_info.type === 'tasker' && <Redirect to="/tasker"/>} />
                   {/* these routes working with out login */}

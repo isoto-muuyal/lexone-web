@@ -12,7 +12,7 @@ import firebase from 'firebase';
 import i18next from 'i18next';
 import Swal from 'sweetalert2';
 
-const lexoneLogo = require("../assets/images/lexone-logo.png");
+const lexoneLogo = require("../assets/images/logo.png");
 
 const Toast = Swal.mixin({
     toast: true,
@@ -358,6 +358,7 @@ class Header extends React.Component {
                                 <Link to="/find-lawyers">{i18next.t('LexOne Nav Find Lawyers')}</Link>
                                 <a href="#how-it-works">{i18next.t('LexOne Nav How It Works')}</a>
                                 <Link to="/tasker/tasker-signup">{i18next.t('LexOne Nav For Attorneys')}</Link>
+                                <Link to="/despacho/despacho-signup">{i18next.t('LexOne Role Despacho')}</Link>
                             </div>
                         )}
 
@@ -370,7 +371,7 @@ class Header extends React.Component {
 
                         { !this.props.user ?
                         <div className="align-self-center ml-auto">
-                            <Link to="/user/user-login">
+                            <Link to="/login">
                                 <Button className={`PrimaryBtn lg${isHome ? ' lexone-account-btn' : ''}`}> {i18next.t('Account')} </Button>
                             </Link>
                         </div> : [
@@ -391,6 +392,7 @@ class Header extends React.Component {
                                 <Link to="/find-lawyers">{i18next.t('LexOne Nav Find Lawyers')}</Link>
                                 <a href="#how-it-works">{i18next.t('LexOne Nav How It Works')}</a>
                                 <Link to="/tasker/tasker-signup">{i18next.t('LexOne Nav For Attorneys')}</Link>
+                                <Link to="/despacho/despacho-signup">{i18next.t('LexOne Role Despacho')}</Link>
                             </div>
                         )}
                         <div className="align-self-center flex-1">

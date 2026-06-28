@@ -1,6 +1,7 @@
 import React, { Component } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Drawer, Modal, Select } from 'antd';
+import axios from 'axios';
 import MetaDecorator from '../../../components/MetaDecorator';
 import { isMockToken, MOCK_CASES, MOCK_CLIENTS } from '../../../utils/mockAuth';
 
@@ -42,18 +43,30 @@ class CaseDetail extends Component {
             cas: null,
             client: null,
             documents: [],
+            is_mock: false,
             upload_modal: false,
             upload_type: null,
+            upload_file: null,
             upload_file_name: '',
             activity_drawer: false,
             selected_activity: null,
+            colleagues: [],
+            assign_selection: [],
+            assign_saving: false,
+            assign_msg: '',
         };
         this.file_input_ref = React.createRef();
+    }
+
+    get_tasker_id() {
+        const user = JSON.parse(localStorage.getItem('user') || 'null');
+        return user ? user.user_id : null;
     }
 
     componentDidMount() {
         const { case_id } = this.props.match.params;
         if (isMockToken(localStorage.getItem('access_token'))) {
+            this.setState({ is_mock: true });
             const cas = MOCK_CASES.find(c => c.case_id === case_id);
             if (cas) {
                 const client = MOCK_CLIENTS.find(c => c.client_id === cas.client_id);
@@ -66,11 +79,65 @@ class CaseDetail extends Component {
                 }
                 this.setState({ cas, client, documents });
             }
+            return;
         }
+        this.load_case();
+        this.load_colleagues();
     }
 
+    auth_config() {
+        return { headers: { Authorization: localStorage.getItem('access_token') } };
+    }
+
+    load_case = () => {
+        const tasker_id = this.get_tasker_id();
+        const { case_id } = this.props.match.params;
+        axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${tasker_id}/${case_id}`, this.auth_config()).then((res) => {
+            if (res.data.status_code === 200) {
+                this.setState({
+                    cas: res.data.case,
+                    documents: res.data.case.documents,
+                    assign_selection: (res.data.case.assigned_tasker_ids || []).filter((id) => id !== tasker_id),
+                });
+            }
+        });
+    };
+
+    load_colleagues = () => {
+        const tasker_id = this.get_tasker_id();
+        axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${tasker_id}/colleagues`, this.auth_config()).then((res) => {
+            if (res.data.status_code === 200) {
+                this.setState({ colleagues: res.data.colleagues });
+            }
+        });
+    };
+
+    save_assignment = () => {
+        const tasker_id = this.get_tasker_id();
+        const { cas, assign_selection } = this.state;
+        const config = {
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Authorization: localStorage.getItem('access_token'),
+            },
+        };
+        const params = new URLSearchParams();
+        params.append('tasker_id', tasker_id);
+        assign_selection.forEach((id) => params.append('assigned_tasker_ids', id));
+
+        this.setState({ assign_saving: true, assign_msg: '' });
+        axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${cas.case_id}/assign`, params, config).then((res) => {
+            this.setState({ assign_saving: false });
+            if (res.data.status_code === 200) {
+                this.setState({ cas: res.data.case, assign_msg: 'Caso compartido correctamente.' });
+            } else {
+                this.setState({ assign_msg: res.data.message });
+            }
+        }).catch(() => this.setState({ assign_saving: false }));
+    };
+
     open_upload = () => {
-        this.setState({ upload_modal: true, upload_type: null, upload_file_name: '' });
+        this.setState({ upload_modal: true, upload_type: null, upload_file: null, upload_file_name: '' });
     }
 
     close_upload = () => {
@@ -80,31 +147,51 @@ class CaseDetail extends Component {
     on_file_change = (e) => {
         const file = e.target.files[0];
         if (file) {
-            this.setState({ upload_file_name: file.name });
+            this.setState({ upload_file: file, upload_file_name: file.name });
         }
     }
 
     confirm_upload = () => {
-        const { cas, documents, upload_type, upload_file_name } = this.state;
+        const { is_mock, cas, documents, upload_type, upload_file, upload_file_name } = this.state;
         if (!upload_type || !upload_file_name) return;
 
-        const same_type = documents.filter(d => d.type === upload_type);
-        const next_version = same_type.length > 0
-            ? Math.max(...same_type.map(d => d.version)) + 1
-            : 1;
+        if (is_mock) {
+            const same_type = documents.filter(d => d.type === upload_type);
+            const next_version = same_type.length > 0
+                ? Math.max(...same_type.map(d => d.version)) + 1
+                : 1;
 
-        const new_doc = {
-            doc_id: `doc-${cas.case_id}-${Date.now()}`,
-            name: upload_type,
-            type: upload_type,
-            version: next_version,
-            date: new Date().toISOString().split('T')[0],
-            file_name: upload_file_name,
+            const new_doc = {
+                doc_id: `doc-${cas.case_id}-${Date.now()}`,
+                name: upload_type,
+                type: upload_type,
+                version: next_version,
+                date: new Date().toISOString().split('T')[0],
+                file_name: upload_file_name,
+            };
+
+            const new_docs = [...documents, new_doc];
+            localStorage.setItem(`mock_docs_${cas.case_id}`, JSON.stringify(new_docs));
+            this.setState({ documents: new_docs, upload_modal: false });
+            return;
+        }
+
+        const tasker_id = this.get_tasker_id();
+        const formData = new FormData();
+        formData.append('tasker_id', tasker_id);
+        formData.append('doc_type', upload_type);
+        formData.append('file', upload_file);
+        const config = {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+                Authorization: localStorage.getItem('access_token'),
+            },
         };
-
-        const new_docs = [...documents, new_doc];
-        localStorage.setItem(`mock_docs_${cas.case_id}`, JSON.stringify(new_docs));
-        this.setState({ documents: new_docs, upload_modal: false });
+        axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${cas.case_id}/documents`, formData, config).then((res) => {
+            if (res.data.status_code === 200) {
+                this.setState({ documents: [...documents, res.data.document], upload_modal: false });
+            }
+        });
     }
 
     open_activity = (activity) => {
@@ -131,7 +218,10 @@ class CaseDetail extends Component {
     }
 
     render() {
-        const { cas, client, documents, upload_modal, upload_type, upload_file_name, activity_drawer, selected_activity } = this.state;
+        const {
+            cas, client, documents, is_mock, upload_modal, upload_type, upload_file_name,
+            activity_drawer, selected_activity, colleagues, assign_selection, assign_saving, assign_msg,
+        } = this.state;
         if (!cas) return null;
         const activities = cas.activities || [];
 
@@ -178,8 +268,8 @@ class CaseDetail extends Component {
                                 </p>
                             </div>
 
-                            {client && (
-                                <div className="my-card p-4">
+                            {is_mock && client && (
+                                <div className="my-card p-4 mb-4">
                                     <h6 className="fM mb-3">Cliente</h6>
                                     <table className="w-100 font-sm">
                                         <tbody>
@@ -201,6 +291,40 @@ class CaseDetail extends Component {
                                             </tr>
                                         </tbody>
                                     </table>
+                                </div>
+                            )}
+
+                            {!is_mock && cas.client_name && (
+                                <div className="my-card p-4 mb-4">
+                                    <h6 className="fM mb-3">Cliente</h6>
+                                    <p className="font-sm mb-0">{cas.client_name}</p>
+                                </div>
+                            )}
+
+                            {!is_mock && colleagues.length > 0 && (
+                                <div className="my-card p-4">
+                                    <h6 className="fM mb-3">Compartir con colegas</h6>
+                                    <Select
+                                        mode="multiple"
+                                        style={{ width: '100%' }}
+                                        placeholder="Selecciona colegas del despacho"
+                                        value={assign_selection}
+                                        onChange={(vals) => this.setState({ assign_selection: vals, assign_msg: '' })}
+                                        getPopupContainer={trigger => trigger.parentNode}
+                                    >
+                                        {colleagues.map(c => (
+                                            <Option key={c.user_id} value={c.user_id}>{c.name}</Option>
+                                        ))}
+                                    </Select>
+                                    <Button
+                                        onClick={this.save_assignment}
+                                        className="PrimaryBtn mt-3"
+                                        loading={assign_saving}
+                                        block
+                                    >
+                                        Guardar
+                                    </Button>
+                                    {assign_msg && <p className="font-sm mt-2 mb-0">{assign_msg}</p>}
                                 </div>
                             )}
                         </div>
