@@ -201,13 +201,15 @@
 }
 
 .lexone-icon-scales {
-  width: 120px;
-  height: 120px;
-  top: auto;
-  bottom: 24px;
-  border-radius: 0;
-  background: transparent;
-  border: 2px solid rgba(10, 33, 77, 0.12);
+  background: $lexNavy;
+}
+
+.lexone-icon-shield {
+  background: $accentClr;
+}
+
+.lexone-icon-chart {
+  background: $greenPrimary;
 }
 
 .lexone-progress {

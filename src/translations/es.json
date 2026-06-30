@@ -362,6 +362,8 @@
     "LexOne Confirm Pin": "Confirmar Pin",
     "LexOne Pin Must Be 4 Digits": "El pin debe tener 4 dígitos",
     "LexOne Pin Mismatch": "Los pines no coinciden",
+    "LexOne Despacho Password Hint": "Este correo y contraseña los comparte todo tu despacho para iniciar sesión.",
+    "LexOne Despacho Pin Hint": "Este pin de 4 dígitos es solo tuyo — lo usarás para confirmar que eres tú después de iniciar sesión.",
     "LexOne Choose Lawyer Title": "¿Quién inicia sesión?",
     "LexOne Assistant": "Asistente",
     "LexOne Lawyer Roster": "Abogados",

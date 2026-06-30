@@ -12,26 +12,26 @@ class DespachoLogin extends Component {
         super(props);
         this.state = {
             email: '',
-            pin: '',
+            password: '',
             login_err: '',
             step: 'signin',
             assistant: null,
             lawyers: [],
-            selected_lawyer: null,
-            lawyer_pin: '',
-            lawyer_pin_err: '',
+            selected_identity: null,
+            identity_pin: '',
+            identity_pin_err: '',
         };
     }
 
     authenticate_despacho = () => {
-        if (this.state.email.trim() === '' || !/^\d{4}$/.test(this.state.pin)) {
+        if (this.state.email.trim() === '' || this.state.password.trim() === '') {
             this.setState({ login_err: i18next.t('Invalid Params') });
             return;
         }
         const config = { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } };
         const params = new URLSearchParams();
         params.append('email', this.state.email);
-        params.append('pin', this.state.pin);
+        params.append('password', this.state.password);
 
         axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/despacho/signin`, params, config).then((res) => {
             if (res.data.status_code === 200) {
@@ -43,6 +43,10 @@ class DespachoLogin extends Component {
                 this.setState({ login_err: res.data.message });
             }
         });
+    };
+
+    handle_signin_key = (event) => {
+        if (event.key === 'Enter') this.authenticate_despacho();
     };
 
     load_roster = () => {
@@ -60,11 +64,16 @@ class DespachoLogin extends Component {
         });
     };
 
-    authenticate_lawyer = () => {
-        if (!/^\d{4}$/.test(this.state.lawyer_pin)) {
-            this.setState({ lawyer_pin_err: i18next.t('LexOne Pin Must Be 4 Digits') });
+    select_identity = (identity) => {
+        this.setState({ selected_identity: identity, identity_pin: '', identity_pin_err: '' });
+    };
+
+    authenticate_identity = () => {
+        if (!/^\d{4}$/.test(this.state.identity_pin)) {
+            this.setState({ identity_pin_err: i18next.t('LexOne Pin Must Be 4 Digits') });
             return;
         }
+        const { selected_identity } = this.state;
         const config = {
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',
@@ -72,19 +81,28 @@ class DespachoLogin extends Component {
             },
         };
         const params = new URLSearchParams();
-        params.append('tasker_id', this.state.selected_lawyer.user_id);
-        params.append('pin', this.state.lawyer_pin);
+        params.append('pin', this.state.identity_pin);
 
-        axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/despacho/lawyersignin`, params, config).then((res) => {
+        if (selected_identity.type === 'lawyer') {
+            params.append('tasker_id', selected_identity.user_id);
+        }
+
+        const endpoint = selected_identity.type === 'lawyer' ? 'despacho/lawyersignin' : 'despacho/assistantsignin';
+
+        axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/${endpoint}`, params, config).then((res) => {
             if (res.data.status_code === 200) {
                 localStorage.setItem('user', JSON.stringify(res.data));
                 localStorage.setItem('access_token', res.data.access_token);
-                this.props.history.push('/tasker');
+                this.props.history.push(selected_identity.type === 'lawyer' ? '/tasker' : '/despacho/dashboard');
                 window.location.reload(false);
             } else {
-                this.setState({ lawyer_pin_err: res.data.message });
+                this.setState({ identity_pin_err: res.data.message });
             }
         });
+    };
+
+    handle_identity_key = (event) => {
+        if (event.key === 'Enter') this.authenticate_identity();
     };
 
     render_signin = () => (
@@ -95,10 +113,10 @@ class DespachoLogin extends Component {
             </div>
             <form className="floatingLabelStyle p-4 pb-3 px-sm-5 mt-3">
                 <FloatingInputs labelName={i18next.t('Email')}>
-                    <input type="email" maxLength="50" placeholder=" " onChange={(e) => this.setState({ email: e.target.value })} value={this.state.email} />
+                    <input type="email" maxLength="50" placeholder=" " onChange={(e) => this.setState({ email: e.target.value })} onKeyDown={this.handle_signin_key} value={this.state.email} />
                 </FloatingInputs>
-                <FloatingInputs labelName={i18next.t('LexOne 4 Digit Pin')}>
-                    <input type="password" inputMode="numeric" maxLength="4" placeholder=" " onChange={(e) => this.setState({ pin: e.target.value.replace(/\D/g, '') })} value={this.state.pin} />
+                <FloatingInputs labelName={i18next.t('Password')}>
+                    <input type="password" maxLength="50" placeholder=" " onChange={(e) => this.setState({ password: e.target.value })} onKeyDown={this.handle_signin_key} value={this.state.password} />
                 </FloatingInputs>
                 <Button onClick={this.authenticate_despacho} size="large" className="PrimaryBtn lg my-3" block>{i18next.t('Login')}</Button>
                 <p className="text-danger">{this.state.login_err}</p>
@@ -107,32 +125,40 @@ class DespachoLogin extends Component {
         </div>
     );
 
-    render_roster = () => (
-        <div className="authenticateField mb-4">
-            <div className="p-4">
-                <h5 className="fB mb-3">{i18next.t('LexOne Choose Lawyer Title')}</h5>
-                <div className="d-flex justify-content-between align-items-center p-3 border-bottom cursorPointer" onClick={() => { this.props.history.push('/despacho/dashboard'); window.location.reload(false); }}>
-                    <span className="fM">{this.state.assistant ? this.state.assistant.name : i18next.t('LexOne Assistant')}</span>
-                    <RightOutlined />
-                </div>
-                {this.state.lawyers.map((lawyer) => (
-                    <div key={lawyer.user_id} className="p-3 border-bottom">
-                        <div className="d-flex justify-content-between align-items-center cursorPointer" onClick={() => this.setState({ selected_lawyer: lawyer, lawyer_pin: '', lawyer_pin_err: '' })}>
-                            <span className="fM">{lawyer.name}</span>
+    render_roster = () => {
+        const { selected_identity } = this.state;
+        return (
+            <div className="authenticateField mb-4">
+                <div className="p-4">
+                    <h5 className="fB mb-3">{i18next.t('LexOne Choose Lawyer Title')}</h5>
+                    <div className="p-3 border-bottom">
+                        <div className="d-flex justify-content-between align-items-center cursorPointer" onClick={() => this.select_identity({ type: 'assistant', user_id: this.state.assistant ? this.state.assistant.user_id : null, name: this.state.assistant ? this.state.assistant.name : i18next.t('LexOne Assistant') })}>
+                            <span className="fM">{this.state.assistant ? this.state.assistant.name : i18next.t('LexOne Assistant')}</span>
                             <RightOutlined />
                         </div>
-                        {this.state.selected_lawyer && this.state.selected_lawyer.user_id === lawyer.user_id && (
-                            <div className="mt-3">
-                                <FloatingInputs labelName={i18next.t('LexOne 4 Digit Pin')}>
-                                    <input type="password" inputMode="numeric" maxLength="4" placeholder=" " onChange={(e) => this.setState({ lawyer_pin: e.target.value.replace(/\D/g, '') })} value={this.state.lawyer_pin} />
-                                </FloatingInputs>
-                                <p className="text-danger">{this.state.lawyer_pin_err}</p>
-                                <Button onClick={this.authenticate_lawyer} size="large" className="PrimaryBtn lg my-2" block>{i18next.t('Login')}</Button>
-                            </div>
-                        )}
+                        {selected_identity && selected_identity.type === 'assistant' && this.render_pin_input()}
                     </div>
-                ))}
+                    {this.state.lawyers.map((lawyer) => (
+                        <div key={lawyer.user_id} className="p-3 border-bottom">
+                            <div className="d-flex justify-content-between align-items-center cursorPointer" onClick={() => this.select_identity({ type: 'lawyer', user_id: lawyer.user_id, name: lawyer.name })}>
+                                <span className="fM">{lawyer.name}</span>
+                                <RightOutlined />
+                            </div>
+                            {selected_identity && selected_identity.type === 'lawyer' && selected_identity.user_id === lawyer.user_id && this.render_pin_input()}
+                        </div>
+                    ))}
+                </div>
             </div>
+        );
+    };
+
+    render_pin_input = () => (
+        <div className="mt-3">
+            <FloatingInputs labelName={i18next.t('LexOne 4 Digit Pin')}>
+                <input type="password" inputMode="numeric" maxLength="4" placeholder=" " autoFocus onChange={(e) => this.setState({ identity_pin: e.target.value.replace(/\D/g, '') })} onKeyDown={this.handle_identity_key} value={this.state.identity_pin} />
+            </FloatingInputs>
+            <p className="text-danger">{this.state.identity_pin_err}</p>
+            <Button onClick={this.authenticate_identity} size="large" className="PrimaryBtn lg my-2" block>{i18next.t('Login')}</Button>
         </div>
     );
 

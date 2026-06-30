@@ -15,12 +15,16 @@ class DespachoSignup extends Component {
         this.state = {
             contact_name: '',
             contact_email: '',
+            password: '',
+            c_password: '',
             pin: '',
             c_pin: '',
             address: '',
             office_address: '',
             contact_name_err: '',
             contact_email_err: '',
+            password_err: '',
+            c_password_err: '',
             pin_err: '',
             c_pin_err: '',
             address_err: '',
@@ -36,6 +40,7 @@ class DespachoSignup extends Component {
         const params = new URLSearchParams();
         params.append('contact_name', this.state.contact_name);
         params.append('contact_email', this.state.contact_email);
+        params.append('password', this.state.password);
         params.append('pin', this.state.pin);
         params.append('address', this.state.address);
         params.append('office_address', this.state.office_address);
@@ -72,6 +77,20 @@ class DespachoSignup extends Component {
             err++;
         } else {
             this.setState({ contact_email_err: '' });
+        }
+
+        if (this.state.password.length < 6) {
+            this.setState({ password_err: i18next.t('Password Must be in above 6 Characters') });
+            err++;
+        } else {
+            this.setState({ password_err: '' });
+        }
+
+        if (this.state.c_password !== this.state.password) {
+            this.setState({ c_password_err: i18next.t('Password is Mismatch!') });
+            err++;
+        } else {
+            this.setState({ c_password_err: '' });
         }
 
         if (!/^\d{4}$/.test(this.state.pin)) {
@@ -129,6 +148,20 @@ class DespachoSignup extends Component {
                                         <input type="email" placeholder=" " onChange={(e) => this.setState({ contact_email: e.target.value })} value={this.state.contact_email} maxLength="100" />
                                         <p className="text-danger">{this.state.contact_email_err}</p>
                                     </FloatingInputs>
+
+                                    <p className="font-sm txtClr mb-2">{i18next.t('LexOne Despacho Password Hint')}</p>
+
+                                    <FloatingInputs labelName={i18next.t('Password')}>
+                                        <input type="password" placeholder=" " onChange={(e) => this.setState({ password: e.target.value })} value={this.state.password} maxLength="50" />
+                                        <p className="text-danger">{this.state.password_err}</p>
+                                    </FloatingInputs>
+
+                                    <FloatingInputs labelName={i18next.t('Confirm Password')}>
+                                        <input type="password" placeholder=" " onChange={(e) => this.setState({ c_password: e.target.value })} value={this.state.c_password} maxLength="50" />
+                                        <p className="text-danger">{this.state.c_password_err}</p>
+                                    </FloatingInputs>
+
+                                    <p className="font-sm txtClr mb-2">{i18next.t('LexOne Despacho Pin Hint')}</p>
 
                                     <FloatingInputs labelName={i18next.t('LexOne 4 Digit Pin')}>
                                         <input type="password" inputMode="numeric" maxLength="4" placeholder=" " onChange={(e) => this.setState({ pin: e.target.value.replace(/\D/g, '') })} value={this.state.pin} />
