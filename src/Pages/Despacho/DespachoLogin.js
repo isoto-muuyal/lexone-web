@@ -93,8 +93,7 @@ class DespachoLogin extends Component {
             if (res.data.status_code === 200) {
                 localStorage.setItem('user', JSON.stringify(res.data));
                 localStorage.setItem('access_token', res.data.access_token);
-                this.props.history.push(selected_identity.type === 'lawyer' ? '/tasker' : '/despacho/dashboard');
-                window.location.reload(false);
+                window.location.href = selected_identity.type === 'lawyer' ? '/tasker' : '/despacho/dashboard';
             } else {
                 this.setState({ identity_pin_err: res.data.message });
             }
