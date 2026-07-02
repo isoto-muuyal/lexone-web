@@ -80,13 +80,7 @@ class App extends Component {
     this.state = {
       user_info : localStorage.getItem('user') !== null ? JSON.parse(localStorage.getItem('user')) : null,
     }
-    console.log('[App constructor] user_info from localStorage:', localStorage.getItem('user'));
     this.get_appdefault = this.get_appdefault.bind(this)
-  }
-  componentDidUpdate(_prevProps, prevState) {
-    if (prevState.user_info !== this.state.user_info) {
-      console.trace('[App] user_info state changed to:', this.state.user_info);
-    }
   }
   UNSAFE_componentWillMount = () => {
     window.scrollTo(0, 0);
@@ -101,7 +95,7 @@ class App extends Component {
   update_device_token = () => {
     if(localStorage.getItem('device_token') === null) {
       const messaging = firebase.messaging()
-      
+
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker
           .register("/firebase-messaging-sw.js")
@@ -116,7 +110,6 @@ class App extends Component {
             })
           })
           .catch(function(err) {
-            console.log('registration_err',err);
             console.log("Service worker registration failed, error:", err);
           });
       }
@@ -173,14 +166,8 @@ class App extends Component {
                   <Route exact path="/despacho/despacho-signup" component={(props) => this.state.user_info === null ? (<DespachoSignup {...props}/>) : <Redirect to="/"/>} />
                   <Route exact path="/despacho/despacho-login" component={(props) => this.state.user_info === null ? (<DespachoLogin {...props}/>) : <Redirect to="/"/>} />
                   <Route exact path="/despacho/dashboard" component={(props) => this.state.user_info && this.state.user_info.type === 'despacho' ? (<AssistantDashboard {...props}/>) : (<Redirect to="/despacho/despacho-login"/>)} />
-                  <Route exact path="/admin/admin-login" component={(props) => {
-                    console.log('[Route /admin/admin-login] user_info:', this.state.user_info);
-                    return this.state.user_info === null ? (<AdminLogin {...props}/>) : <Redirect to="/"/>;
-                  }} />
-                  <Route exact path="/admin/dashboard" component={(props) => {
-                    console.log('[Route /admin/dashboard] user_info:', this.state.user_info);
-                    return this.state.user_info && this.state.user_info.type === 'admin' ? (<AdminDashboard {...props}/>) : (<Redirect to="/admin/admin-login"/>);
-                  }} />
+                  <Route exact path="/admin/admin-login" component={(props) => this.state.user_info === null ? (<AdminLogin {...props}/>) : <Redirect to="/"/>} />
+                  <Route exact path="/admin/dashboard" component={(props) => this.state.user_info && this.state.user_info.type === 'admin' ? (<AdminDashboard {...props}/>) : (<Redirect to="/admin/admin-login"/>)} />
                   <Route exact path="/tasker/account-plan" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<AccountPlan {...props}/>) : (<Redirect to="/tasker/tasker-login"/>)} />
                   <Route exact path="/user/professional-view/:cat_id/:sub_cat_id" component={(props) => this.state.user_info === null ? (<ProHowItWork {...props}/>) : this.state.user_info && this.state.user_info.type === 'user' ? (<ProHowItWork {...props}/>) : this.state.user_info.type === 'tasker' && <Redirect to="/tasker"/>} />       
                   <Route exact path="/user/marketplace-view/:cat_id/:sub_cat_id" component={(props) => this.state.user_info === null ? (<MarketPlace {...props}/>) : this.state.user_info && this.state.user_info.type === 'user' ? (<MarketPlace {...props}/>) : this.state.user_info.type === 'tasker' && <Redirect to="/tasker"/>} />

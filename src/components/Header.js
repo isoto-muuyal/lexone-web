@@ -373,8 +373,9 @@ class Header extends React.Component {
                             (
                                 this.props.user.type === "user" ?
                                 <ProfileSideBar userImage={this.props.user.user_image} userName={this.props.user.name} userInfo={this.props.user}/>
-                                :
+                                : this.props.user.type === "tasker" ?
                                 <TaskerSideBar userImage={this.props.user.user_image} userName={this.props.user.name} userInfo={this.props.user}/>
+                                : null
                             ),
                         ]
                         }

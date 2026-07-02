@@ -1,25 +1,16 @@
 importScripts('https://www.gstatic.com/firebasejs/8.7.1/firebase-app.js');
 importScripts('https://www.gstatic.com/firebasejs/8.7.1/firebase-messaging.js');
 
-// Initialize the Firebase app in the service worker by passing in
-// your app's Firebase config object.
-// https://firebase.google.com/docs/web/setup#config-object
-if (!firebase.apps.length) {
-  firebase.initializeApp({
-    apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
-    authDomain: process.env.REACT_APP_FIREBASE_AUTHDOMAIN,
-    databaseURL: process.env.REACT_APP_FIREBASE_DBURL,
-    projectId: process.env.REACT_APP_FIREBASE_PROID,
-    storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET,
-    messagingSenderId: process.env.REACT_APP_FIREBASE_MSG_SENDID,
-    appId: process.env.REACT_APP_FIREBASE_APP_ID,
-    measurementId: process.env.REACT_APP_FIREBASE_MEASURE_ID
-  });
-}else {
-  firebase.app(); 
-}
+// Service workers cannot read process.env — config must be hardcoded here.
+// These match the REACT_APP_FIREBASE_* values in the web .env file.
+firebase.initializeApp({
+  apiKey: "AIzaSyBxs8v3Y-Y12Oh8M2Gu2Va5Np-cImtOvF8",
+  authDomain: "lexone-dev.firebaseapp.com",
+  projectId: "lexone-dev",
+  storageBucket: "lexone-dev.firebasestorage.app",
+  messagingSenderId: "510623015471",
+  appId: "1:510623015471:web:dfcbc6b502c183252bdcda",
+  measurementId: "G-P5Z8RXMP5Y"
+});
 
-
-// Retrieve an instance of Firebase Messaging so that it can handle background
-// messages.
-const messaging = firebase.messaging();
+firebase.messaging();
