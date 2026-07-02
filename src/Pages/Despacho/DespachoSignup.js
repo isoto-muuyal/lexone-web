@@ -4,6 +4,7 @@ import FloatingInputs from '../../components/FloatingLabel';
 import { RightOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import axios from 'axios';
+import Swal from 'sweetalert2';
 import MetaDecorator from '../../components/MetaDecorator';
 import i18next from 'i18next';
 
@@ -50,8 +51,10 @@ class DespachoSignup extends Component {
             if (res.data.status_code === 200) {
                 localStorage.setItem('user', JSON.stringify(res.data));
                 localStorage.setItem('access_token', res.data.access_token);
-                this.props.history.push('/despacho/dashboard');
-                window.location.reload(false);
+                Swal.fire({ icon: 'success', title: 'Account created!', timer: 2000, showConfirmButton: false }).then(() => {
+                    this.props.history.push('/despacho/dashboard');
+                    window.location.reload(false);
+                });
             } else {
                 this.setState({ submit_err: res.data.message });
             }

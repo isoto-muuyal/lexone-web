@@ -221,46 +221,39 @@ class TaskerSignup extends Component {
                         // history.replaceState('/user/user-login/1');
                         // this.setState({t_and_c_err: 'Tasker Created Successfully...'});
                        
-                        Toast.fire({
-                            icon: 'success',
-                            title: 'Your Account has been to created!'
-                        });
-                        const params1 = new URLSearchParams();
-                        params1.append('email' , this.state.email);
-                        params1.append('password' , this.state.password);
-                        params1.append('login_id' , this.state.email);
-                        params1.append('login_type' , 'email');
-                        params1.append('device_token' , '4sdf8s4fsf1s8f4d4wfw');
-                        params1.append('device_mode' , '1');
-                        params1.append('device_platform' , 'web');
+                        Swal.fire({ icon: 'success', title: 'Account created!', timer: 2000, showConfirmButton: false }).then(() => {
+                            const params1 = new URLSearchParams();
+                            params1.append('email' , this.state.email);
+                            params1.append('password' , this.state.password);
+                            params1.append('login_id' , this.state.email);
+                            params1.append('login_type' , 'email');
+                            params1.append('device_token' , '4sdf8s4fsf1s8f4d4wfw');
+                            params1.append('device_mode' , '1');
+                            params1.append('device_platform' , 'web');
 
-                        axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/signin`,params1,config).then(res => {
-                            console.log(res);
-                            // console.log(res.data);
-                            if(res.data.status_code === 200)
-                            {   localStorage.setItem('user',JSON.stringify(res.data));
-                                localStorage.setItem('access_token',res.data.access_token);
-                                this.setState({
-                                    name : '',
-                                    email : '',
-                                    mobilenumber : '',
-                                    location : '',
-                                    lat : '',
-                                    lon : '',
-                                    password : '',
-                                    c_password : '',
-                                    t_and_c : false
-                                },()=>{
-                                    this.props.history.push('/tasker/add-services',{ is_new : 1 });
-                                    window.location.reload(false);
-                                });
-                                
-                            }
-                            else
-                            {
-                                this.setState({login_err : res.data.message});
-                            }
-                        })
+                            axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/signin`,params1,config).then(res => {
+                                if(res.data.status_code === 200) {
+                                    localStorage.setItem('user',JSON.stringify(res.data));
+                                    localStorage.setItem('access_token',res.data.access_token);
+                                    this.setState({
+                                        name : '',
+                                        email : '',
+                                        mobilenumber : '',
+                                        location : '',
+                                        lat : '',
+                                        lon : '',
+                                        password : '',
+                                        c_password : '',
+                                        t_and_c : false
+                                    },()=>{
+                                        this.props.history.push('/tasker/add-services',{ is_new : 1 });
+                                        window.location.reload(false);
+                                    });
+                                } else {
+                                    this.setState({login_err : res.data.message});
+                                }
+                            });
+                        });
                     }
                     else {
                         this.setState({t_and_c_err: res.data.message});

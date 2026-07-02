@@ -10,17 +10,7 @@ import MetaDecorator from '../../components/MetaDecorator';
 import Swal from 'sweetalert2';
 import i18next from "i18next";
 
-const Toast = Swal.mixin({
-    toast: true,
-    position: 'top-end',
-    showConfirmButton: false,
-    timer: 3000,
-    timerProgressBar: true,
-    didOpen: (toast) => {
-        toast.addEventListener('mouseenter', Swal.stopTimer)
-        toast.addEventListener('mouseleave', Swal.resumeTimer)
-    }
-});
+
 const validEmailRegex = RegExp(/^[a-zA-Z0-9.!#$%&’*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$/i);
 class UserSignup extends Component {
     constructor(props) {
@@ -125,11 +115,9 @@ class UserSignup extends Component {
                             c_password : '',
                             t_and_c : false
                         });
-                        Toast.fire({
-                            icon: 'success',
-                            title: 'Your Account has been to created!'
+                        Swal.fire({ icon: 'success', title: 'Account created!', timer: 2000, showConfirmButton: false }).then(() => {
+                            this.props.history.push('/user/user-login');
                         });
-                        this.props.history.push('/user/user-login');
                     }
                     else if(res.data.status_code === 400){
                         this.setState({t_and_c_err: res.data.message});
