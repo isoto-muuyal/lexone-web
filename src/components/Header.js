@@ -42,7 +42,13 @@ if (!firebase.apps.length) {
     firebase.app(); 
 }
 
-const socket = socketIOClient(process.env.REACT_APP_SOCKET_URL);
+let socket = null;
+function getSocket(userType) {
+    if (!socket && (userType === 'user' || userType === 'tasker')) {
+        socket = socketIOClient(process.env.REACT_APP_SOCKET_URL);
+    }
+    return socket;
+}
 
 const mapStateToProps=(props)=> {
     return {
@@ -244,7 +250,7 @@ class Header extends React.Component {
                                     pl_obj.lon = longitude;
                                     pl_obj.location = response.data.results[1].formatted_address;
 
-                                    socket.emit('sendMessage',pl_obj);
+                                    const s = getSocket(user_info.type); if (s) s.emit('sendMessage',pl_obj);
                                 })
                                 
                             })
