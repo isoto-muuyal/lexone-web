@@ -474,16 +474,6 @@ class TaskerSignup extends Component {
             this.setState({location_err:i18next.t('Location is required!')});
             err++;
         }
-        else if(this.state.general_info && this.state.general_info.instant_location === 'false') {
-            var exist_city = this.state.general_info.cities.includes(user.location);
-            if(!exist_city) {
-                this.setState({location_err:i18next.t('Entered location is not exist!')});
-                err++;
-            }
-            else {
-                this.setState({location_err:''});
-            }
-        }
         else {
             this.setState({location_err:''});
         }
