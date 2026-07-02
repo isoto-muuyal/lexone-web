@@ -29,8 +29,13 @@ class AdminDashboard extends Component {
     }
 
     componentDidMount = () => {
+        console.log('[AdminDashboard] mounted, user in localStorage:', localStorage.getItem('user'));
         this.load_users();
         this.load_pricing();
+    };
+
+    componentWillUnmount = () => {
+        console.log('[AdminDashboard] UNMOUNTED — something triggered a re-route');
     };
 
     auth_config = () => ({ headers: { Authorization: localStorage.getItem('access_token') } });

@@ -298,6 +298,7 @@ class Header extends React.Component {
                         localStorage.setItem('user',JSON.stringify(user_info));
                     } 
                     else if(res.data.status_code === 401) {
+                        console.log('[Header get_tasker_profile] 401 — clearing session and pushing to /');
                         localStorage.removeItem('access_token');
                         localStorage.removeItem('user');
                         this.props.history.push('/');
@@ -310,13 +311,16 @@ class Header extends React.Component {
     }
     get_appdefault = () => {
         const {pathname} = this.props.location;
-        
-        if (localStorage.getItem("user") === null) {
+        const rawUser = localStorage.getItem("user");
+        console.log('[Header get_appdefault] pathname:', pathname, 'user in storage:', rawUser);
+
+        if (rawUser === null) {
             this.props.loggedin({})
             this.setState({ logginStatus : false })
         }
         else {
-            var user_info = JSON.parse(localStorage.getItem('user'));
+            var user_info = JSON.parse(rawUser);
+            console.log('[Header get_appdefault] user_info.type:', user_info.type);
             if(user_info.type === 'user') {
                 if(pathname === '/user/user-login') {
                     this.props.history.push('/');
