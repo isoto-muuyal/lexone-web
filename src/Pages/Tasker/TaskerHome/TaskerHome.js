@@ -205,6 +205,7 @@ class TaskerHome extends Component {
                         />
                     </div>
                     :
+                    <React.Fragment>
                     <div className="lexone-dashboard-search-bar">
                         <div className="container">
                             <input
@@ -435,6 +436,7 @@ class TaskerHome extends Component {
                             </div>
                         </div>
                     </div>
+                    </React.Fragment>
                 }
                 </div>
             </React.Fragment>
