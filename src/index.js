@@ -14,13 +14,6 @@ import { setupMockApi } from './utils/mockApi';
 
 setupMockApi();
 
-// DEBUG: intercept localStorage.removeItem to trace who clears the session
-const _origRemoveItem = localStorage.removeItem.bind(localStorage);
-localStorage.removeItem = function(key) {
-    console.trace('[INTERCEPT] localStorage.removeItem:', key);
-    return _origRemoveItem(key);
-};
-
 const lang = localStorage.getItem('lang') || 'en';
 // if(lang === 'ar') {
 //   require('./styles/rtl/rtl_style.scss');

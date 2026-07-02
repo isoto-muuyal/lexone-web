@@ -82,14 +82,7 @@ class App extends Component {
     }
     this.get_appdefault = this.get_appdefault.bind(this)
   }
-  componentDidUpdate(prevState) {
-    if (prevState.user_info !== this.state.user_info) {
-      console.log('[App] user_info changed:', prevState.user_info, '→', this.state.user_info);
-    }
-  }
-
   UNSAFE_componentWillMount = () => {
-    console.log('[App] mounting, user_info from localStorage:', localStorage.getItem('user'));
     window.scrollTo(0, 0);
     this.get_appdefault();
     setTimeout(() => {

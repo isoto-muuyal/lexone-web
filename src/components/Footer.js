@@ -7,53 +7,31 @@ import {Adsense} from '@ctrl/react-adsense';
 const { Option } = Select;
 
 function handleChange(value) {
-    if(localStorage.getItem('user') !== null) {
+    localStorage.setItem('lang', value);
+    if (localStorage.getItem('user') !== null) {
         var user_info = JSON.parse(localStorage.getItem('user'));
-
-        const config = {
-            headers : {
-                'Content-type' : 'application/x-www-form-urlencoded'
-            }
-        }
-            const params = new URLSearchParams()
+        var type = user_info.type;
+        if (type === 'user' || type === 'tasker') {
+            var config = { headers: { 'Content-type': 'application/x-www-form-urlencoded' } };
+            var params = new URLSearchParams();
             params.append('user_id', user_info.user_id);
             params.append('language_type', value);
-            
-            axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/${user_info.type}/profile`, 
-            params,config)
-                .then(res => {
-                    if(res.status === 200) {
-                        if(res.data.status_code === 200){
-                            console.log(res.data)
-                            localStorage.setItem('lang',value);
-                            window.location.reload();
-                        }
-                        else if(res.data.status_code === 400){
-                            console.log(res.data)
-                        }
-                        else if(res.data.status_code === 401) {
-                            localStorage.removeItem('access_token');
-                            localStorage.removeItem('user');
-                            this.props.history.push('/');
-                            window.location.reload(false);
-                        }
-                        else {
-                            console.log(res.data)
-                        }
+            axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/${type}/profile`, params, config)
+                .then(function(res) {
+                    if (res.status === 200 && res.data.status_code === 200) {
+                        window.location.reload();
                     }
                 })
-                
-        
+                .catch(function() {
+                    window.location.reload();
+                });
+            return;
+        }
     }
-    else {
-        localStorage.setItem('lang',value);
-        window.location.reload();
-    }
+    window.location.reload();
 }
 var set_lang = '';
 const FooterContent = (props) => {
-    console.log('props');
-    console.log(props);
     set_lang = localStorage.getItem('lang') || 'en';
     
     return (
