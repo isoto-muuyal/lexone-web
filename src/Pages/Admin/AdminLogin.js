@@ -29,8 +29,7 @@ class AdminLogin extends Component {
             if (res.data.status_code === 200) {
                 localStorage.setItem('user', JSON.stringify(res.data));
                 localStorage.setItem('access_token', res.data.access_token);
-                this.props.history.push('/admin/dashboard');
-                window.location.reload(false);
+                window.location.href = '/admin/dashboard';
             } else {
                 this.setState({ login_err: res.data.message });
             }
