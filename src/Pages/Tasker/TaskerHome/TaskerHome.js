@@ -8,7 +8,7 @@ import MetaDecorator from '../../../components/MetaDecorator';
 import Loader from "react-loader-spinner";
 import i18next from "i18next";
 import Swal from 'sweetalert2';
-import { isMockToken, MOCK_LAWYER_PROFILE_DETAIL, MOCK_LAWYER_DASHBOARD, MOCK_CLIENTS, MOCK_APPOINTMENTS } from '../../../utils/mockAuth';
+import { isMockToken, MOCK_LAWYER_PROFILE_DETAIL, MOCK_LAWYER_DASHBOARD, MOCK_CLIENTS, MOCK_APPOINTMENTS, MOCK_CASES } from '../../../utils/mockAuth';
 
 
 const Toast = Swal.mixin({
@@ -49,6 +49,9 @@ class TaskerHome extends Component {
             call_once : false,
             clients: [],
             appointments: [],
+            cases: [],
+            caseQuery: '',
+            caseResults: null,
         }
     }
     componentDidMount = () => {
@@ -65,6 +68,7 @@ class TaskerHome extends Component {
                     home_info: MOCK_LAWYER_DASHBOARD,
                     clients: MOCK_CLIENTS,
                     appointments: MOCK_APPOINTMENTS,
+                    cases: (MOCK_CASES || []).filter(c => c.status !== 'completed'),
                     is_loading: false,
                 }, () => this.change_chart_dynamically('Weekly'));
                 return;
@@ -95,6 +99,7 @@ class TaskerHome extends Component {
                 })
             })
             var user_id = user_info.user_id;
+            const authConfig = { headers: { Authorization: localStorage.getItem('access_token') } };
             axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/dashboard/${user_id}`)
             .then(res => {
                 if(res.data.status_code === 200)
@@ -113,6 +118,12 @@ class TaskerHome extends Component {
                     this.setState({ home_info : {}, is_loading : false });
                 }
             });
+            axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${user_id}`, authConfig)
+            .then(res => {
+                if (res.data.status_code === 200) {
+                    this.setState({ cases: res.data.cases.filter(c => c.status !== 'completed') });
+                }
+            }).catch(() => {});
         }
     }
     open_payment_link = () =>{
@@ -156,6 +167,18 @@ class TaskerHome extends Component {
             
         }
     }
+    searchCases = () => {
+        const q = this.state.caseQuery.trim();
+        if (!q) { this.setState({ caseResults: null }); return; }
+        const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+        const scored = this.state.cases.map(c => {
+            const text = `${c.reference_id || ''} ${c.description || ''} ${c.client_name || ''}`.toLowerCase();
+            const score = words.filter(w => text.includes(w)).length;
+            return { ...c, _score: score };
+        }).filter(c => c._score > 0).sort((a, b) => b._score - a._score);
+        this.setState({ caseResults: scored });
+    }
+
     change_chart_dynamically = (value) => {
         this.setState({ filt_type : value });
         if(value === 'Weekly') {
@@ -182,6 +205,39 @@ class TaskerHome extends Component {
                         />
                     </div>
                     :
+                    <div className="lexone-dashboard-search-bar">
+                        <div className="container">
+                            <input
+                                type="text"
+                                className="lexone-dashboard-search-input"
+                                placeholder={i18next.t('Tasker Case Search Placeholder')}
+                                value={this.state.caseQuery}
+                                onChange={(e) => this.setState({ caseQuery: e.target.value, caseResults: e.target.value.trim() === '' ? null : this.state.caseResults })}
+                                onKeyUp={(e) => { if (e.keyCode === 13) this.searchCases(); }}
+                            />
+                            {this.state.caseResults !== null && (
+                                <div className="lexone-case-search-results">
+                                    {this.state.caseResults.length === 0 ? (
+                                        <p className="lexone-empty-state">{i18next.t('Tasker Case Search No Results')}</p>
+                                    ) : (
+                                        <ul className="lexone-history-list mt-2">
+                                            {this.state.caseResults.map(c => (
+                                                <li key={c.case_id} className="lexone-history-item" style={{ cursor: 'pointer' }}
+                                                    onClick={() => this.props.history.push(`/tasker/cases/${c.case_id}`)}>
+                                                    <div className="lexone-history-details">
+                                                        <strong>{c.reference_id || i18next.t('Untitled Case')}</strong>
+                                                        <span className="lexone-history-specialty">{c.client_name}</span>
+                                                        {c.description && <span className="lexone-history-date">{c.description.slice(0, 80)}{c.description.length > 80 ? '…' : ''}</span>}
+                                                    </div>
+                                                    <span className={`lexone-status-badge ${c.status === 'started' ? 'lexone-status-active' : 'lexone-status-pending'}`}>{c.status}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
                     <div className="container">
                         <div className="pt-5">
                             <div className="taskerHome">
