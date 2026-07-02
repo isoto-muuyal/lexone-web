@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useHistory } from 'react-router-dom';
 import i18next from 'i18next';
 import { getStoredMockSession, MOCK_USER_BOOKINGS, MOCK_USER_CONVERSATIONS } from '../../utils/mockAuth';
@@ -39,6 +39,7 @@ const LexOneDashboard = () => {
     const history = useHistory();
     const userInfo = JSON.parse(localStorage.getItem('user') || '{}');
     const mockSession = getStoredMockSession();
+    const [searchQuery, setSearchQuery] = useState('');
 
     const bookings = mockSession ? MOCK_USER_BOOKINGS : [];
     const conversations = mockSession ? MOCK_USER_CONVERSATIONS : [];
@@ -47,8 +48,29 @@ const LexOneDashboard = () => {
         history.push('/chat', { chat_id: chatId });
     };
 
+    const handleSearch = () => {
+        const q = searchQuery.trim();
+        if (q) {
+            history.push(`/find-lawyers?q=${encodeURIComponent(q)}`);
+        } else {
+            history.push('/find-lawyers');
+        }
+    };
+
     return (
         <div className="lexone-home lexone-dashboard">
+            <section className="lexone-dashboard-search-bar">
+                <div className="container">
+                    <input
+                        type="text"
+                        className="lexone-dashboard-search-input"
+                        placeholder={i18next.t('LexOne Dashboard Search Placeholder')}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onKeyUp={(e) => { if (e.keyCode === 13) handleSearch(); }}
+                    />
+                </div>
+            </section>
             <section className="container lexone-dashboard-content">
                 <div className="lexone-dashboard-grid">
                     <article className="lexone-card lexone-card-light lexone-profile-card">

@@ -36,7 +36,18 @@ class FindLawyers extends Component {
 
     componentDidMount = () => {
         this.pushMessage('ai', i18next.t('LexOne Find Lawyers Intro Message'));
-        this.fetchLawyers('');
+        const params = new URLSearchParams(this.props.location && this.props.location.search);
+        const q = params.get('q') || '';
+        if (q) {
+            this.pushMessage('user', q);
+            this.setState({ loading: true });
+            this.fetchLawyers(q).then((matches) => {
+                this.pushMessage('ai', matches.length > 0 ? i18next.t('LexOne Find Lawyers Results Title') : i18next.t('LexOne Find Lawyers No Results'));
+                this.setState({ loading: false, matches });
+            }).catch(() => this.setState({ loading: false }));
+        } else {
+            this.fetchLawyers('');
+        }
     }
 
     componentWillUnmount = () => {

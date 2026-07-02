@@ -1,3 +1,24 @@
+.lexone-dashboard-search-bar {
+  background: #fff;
+  border-bottom: 1px solid #e8e9ec;
+  padding: 16px 0;
+
+  .lexone-dashboard-search-input {
+    width: 100%;
+    padding: 14px 20px;
+    font-size: 16px;
+    border: 1.5px solid #e0e1e6;
+    border-radius: 8px;
+    outline: none;
+    color: #1a1a2e;
+    background: #f7f8fa;
+    transition: border-color 0.2s;
+
+    &::placeholder { color: #9a9aae; }
+    &:focus { border-color: #C09B4B; background: #fff; }
+  }
+}
+
 .lexone-dashboard-content {
   padding: 48px 0 72px;
 }
