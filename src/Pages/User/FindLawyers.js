@@ -1,8 +1,8 @@
 import React, { Component } from 'react';
+import axios from 'axios';
 import i18next from 'i18next';
 import Swal from 'sweetalert2';
 import MetaDecorator from '../../components/MetaDecorator';
-import { simulateAiLawyerMatch } from '../../utils/aiLawyerMatch';
 
 const Toast = Swal.mixin({
     toast: true,
@@ -17,15 +17,8 @@ const Toast = Swal.mixin({
 });
 
 const getInitials = (name) => {
-    if (!name) {
-        return '?';
-    }
-    return name
-        .split(' ')
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0].toUpperCase())
-        .join('');
+    if (!name) return '?';
+    return name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
 };
 
 class FindLawyers extends Component {
@@ -36,40 +29,66 @@ class FindLawyers extends Component {
             loading: false,
             messages: [],
             matches: [],
-        }
+        };
         this.nextMessageId = 1;
         this.thinkingTimeout = null;
     }
 
     componentDidMount = () => {
         this.pushMessage('ai', i18next.t('LexOne Find Lawyers Intro Message'));
+        this.fetchLawyers('');
     }
 
     componentWillUnmount = () => {
-        if (this.thinkingTimeout) {
-            clearTimeout(this.thinkingTimeout);
-        }
+        if (this.thinkingTimeout) clearTimeout(this.thinkingTimeout);
     }
 
     pushMessage = (role, text) => {
         const message = { id: this.nextMessageId++, role, text };
-        this.setState((prevState) => ({ messages: [...prevState.messages, message] }));
+        this.setState((prev) => ({ messages: [...prev.messages, message] }));
+    }
+
+    fetchLawyers = (query) => {
+        const url = `${process.env.REACT_APP_BASE_URL}/web/api/v1/lawyers/search${query ? `?q=${encodeURIComponent(query)}` : ''}`;
+        return axios.get(url).then((res) => {
+            if (res.data.status_code === 200) {
+                return res.data.lawyers.map((l) => ({
+                    lawyer: {
+                        id: l.user_id,
+                        name: l.name,
+                        specialty: '',
+                        rating: l.rating || '—',
+                        location: l.location || '—',
+                        price_range: '',
+                        bio: l.about || '',
+                        user_image: l.user_image,
+                    },
+                    reason: l.about || '',
+                }));
+            }
+            return [];
+        });
     }
 
     handleSend = () => {
         const query = this.state.input.trim();
-        if (query === '' || this.state.loading) {
-            return;
-        }
+        if (query === '' || this.state.loading) return;
 
         this.pushMessage('user', query);
         this.setState({ input: '', loading: true });
 
-        this.thinkingTimeout = setTimeout(() => {
-            const { summary, matches } = simulateAiLawyerMatch(query);
-            this.pushMessage('ai', summary);
-            this.setState({ loading: false, matches });
-        }, 900);
+        this.fetchLawyers(query)
+            .then((matches) => {
+                const msg = matches.length > 0
+                    ? i18next.t('LexOne Find Lawyers Results Title')
+                    : i18next.t('LexOne Find Lawyers No Results');
+                this.pushMessage('ai', msg);
+                this.setState({ loading: false, matches });
+            })
+            .catch(() => {
+                this.pushMessage('ai', i18next.t('LexOne Find Lawyers No Results'));
+                this.setState({ loading: false, matches: [] });
+            });
     }
 
     handleContact = (lawyer) => {
@@ -83,7 +102,7 @@ class FindLawyers extends Component {
         const { input, loading, messages, matches } = this.state;
         return (
             <React.Fragment>
-                <MetaDecorator title='| Find Lawyers' description="LexOne AI assistant — describe what you need and get matched with the right lawyer." />
+                <MetaDecorator title='| Find Lawyers' description="LexOne — search for lawyers by name, location or specialty." />
                 <div className="lexone-home lexone-search-page">
                     <section className="container lexone-search-content">
                         <header className="lexone-search-header">
@@ -110,7 +129,7 @@ class FindLawyers extends Component {
                                     value={input}
                                     placeholder={i18next.t('LexOne Find Lawyers Placeholder')}
                                     onChange={(e) => this.setState({ input: e.target.value })}
-                                    onKeyUp={(e) => { if (e.keyCode === 13) { this.handleSend(); } }}
+                                    onKeyUp={(e) => { if (e.keyCode === 13) this.handleSend(); }}
                                     disabled={loading}
                                     maxLength="500"
                                 />
@@ -132,17 +151,20 @@ class FindLawyers extends Component {
                                     {matches.map(({ lawyer, reason }) => (
                                         <article key={lawyer.id} className="lexone-card lexone-card-light lexone-lawyer-card">
                                             <div className="lexone-avatar lexone-avatar-md">
-                                                <span>{getInitials(lawyer.name)}</span>
+                                                {lawyer.user_image
+                                                    ? <img src={lawyer.user_image} alt={lawyer.name} />
+                                                    : <span>{getInitials(lawyer.name)}</span>
+                                                }
                                             </div>
                                             <div className="lexone-lawyer-info">
                                                 <h3>{lawyer.name}</h3>
-                                                <span className="lexone-lawyer-specialty">{lawyer.specialty}</span>
+                                                {lawyer.specialty && <span className="lexone-lawyer-specialty">{lawyer.specialty}</span>}
                                                 <div className="lexone-lawyer-meta">
                                                     <span>★ {lawyer.rating}</span>
                                                     <span>{lawyer.location}</span>
-                                                    <span>{lawyer.price_range}</span>
+                                                    {lawyer.price_range && <span>{lawyer.price_range}</span>}
                                                 </div>
-                                                <p className="lexone-lawyer-reason">{reason}</p>
+                                                {reason && <p className="lexone-lawyer-reason">{reason}</p>}
                                             </div>
                                             <button
                                                 type="button"
