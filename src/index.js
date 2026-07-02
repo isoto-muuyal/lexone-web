@@ -14,16 +14,11 @@ import { setupMockApi } from './utils/mockApi';
 
 setupMockApi();
 
-// DEBUG: intercept localStorage.removeItem and window.location.reload to trace who clears the session
+// DEBUG: intercept localStorage.removeItem to trace who clears the session
 const _origRemoveItem = localStorage.removeItem.bind(localStorage);
 localStorage.removeItem = function(key) {
     console.trace('[INTERCEPT] localStorage.removeItem:', key);
     return _origRemoveItem(key);
-};
-const _origReload = window.location.reload.bind(window.location);
-window.location.reload = function(...args) {
-    console.trace('[INTERCEPT] window.location.reload called');
-    return _origReload(...args);
 };
 
 const lang = localStorage.getItem('lang') || 'en';
