@@ -14,6 +14,23 @@ import { setupMockApi } from './utils/mockApi';
 
 setupMockApi();
 
+// DEBUG: trace session clears and client-side navigations
+const _origRemoveItem = localStorage.removeItem.bind(localStorage);
+localStorage.removeItem = function(key) {
+    console.trace('[INTERCEPT] localStorage.removeItem:', key);
+    return _origRemoveItem(key);
+};
+const _origPush = window.history.pushState.bind(window.history);
+window.history.pushState = function(state, title, url) {
+    console.trace('[INTERCEPT] history.pushState:', url);
+    return _origPush(state, title, url);
+};
+const _origReplace = window.history.replaceState.bind(window.history);
+window.history.replaceState = function(state, title, url) {
+    console.trace('[INTERCEPT] history.replaceState:', url);
+    return _origReplace(state, title, url);
+};
+
 const lang = localStorage.getItem('lang') || 'en';
 // if(lang === 'ar') {
 //   require('./styles/rtl/rtl_style.scss');
