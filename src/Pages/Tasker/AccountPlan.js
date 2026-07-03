@@ -44,7 +44,7 @@ class AccountPlan extends Component {
         });
     };
 
-    select_plan = (plan) => {
+    select_plan = (planKey) => {
         const tasker_id = this.get_tasker_id();
         const config = {
             headers: {
@@ -53,7 +53,7 @@ class AccountPlan extends Component {
             },
         };
         const params = new URLSearchParams();
-        params.append('plan', plan);
+        params.append('plan', planKey);
         axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/plan/${tasker_id}`, params, config).then((res) => {
             if (res.data.status_code === 200) {
                 this.setState({ plan: res.data.plan, err: '' });
@@ -66,58 +66,108 @@ class AccountPlan extends Component {
     render() {
         const { plan, trial_days_remaining, storage_used_mb, storage_limit_mb, err } = this.state;
         const storagePct = storage_limit_mb > 0 ? Math.min(100, Math.round((storage_used_mb / storage_limit_mb) * 100)) : 0;
+        const isTrial = plan === 'trial';
+
+        const plans = [
+            {
+                key: 'basic',
+                label: 'Free',
+                price: i18next.t('LexOne Free Plan Price'),
+                features: [
+                    i18next.t('LexOne Free Feature Profile'),
+                    i18next.t('LexOne Free Feature Chat'),
+                    '500 MB ' + i18next.t('LexOne Storage Label'),
+                    i18next.t('LexOne Free Feature Search'),
+                ],
+            },
+            {
+                key: 'pro',
+                label: 'Pro',
+                price: i18next.t('LexOne Pro Plan Price'),
+                features: [
+                    i18next.t('LexOne Pro Feature Top Search'),
+                    i18next.t('LexOne Pro Feature Despacho'),
+                    '5 GB ' + i18next.t('LexOne Storage Label'),
+                    i18next.t('LexOne Free Feature Chat'),
+                ],
+            },
+        ];
 
         return (
             <React.Fragment>
-                <MetaDecorator title="| Mi Plan" description="Plan de suscripcion" />
-                <div className="container pt-5 pb-5">
+                <MetaDecorator title="| Subscription" description="Subscription plan" />
+                <div className="container pt-5 pb-5" style={{ maxWidth: 760 }}>
                     <div className="d-flex justify-content-between align-items-center mb-4">
-                        <h4 className="title fM mb-0">{i18next.t('LexOne My Plan')}</h4>
-                        <Link to="/tasker" className="defaultColor font-sm">← Dashboard</Link>
+                        <h4 className="title fM mb-0">{i18next.t('Subscription')}</h4>
+                        <Link to="/tasker" className="defaultColor font-sm">← {i18next.t('Dashboard')}</Link>
                     </div>
 
-                    {plan === 'trial' && (
-                        <p className="lexone-empty-state">
-                            {i18next.t('LexOne Trial Days Remaining')}: {trial_days_remaining}
-                        </p>
+                    {isTrial && (
+                        <div className="my-card p-3 mb-4 d-flex align-items-center justify-content-between"
+                            style={{ background: 'rgba(192,155,75,0.08)', border: '1.5px solid #C09B4B' }}>
+                            <div>
+                                <strong className="fM" style={{ color: '#C09B4B' }}>{i18next.t('LexOne Trial Active')}</strong>
+                                <p className="mb-0 font-sm mt-1">
+                                    {trial_days_remaining} {i18next.t('LexOne Trial Days Left')}
+                                </p>
+                            </div>
+                            <span className="lexone-status-badge lexone-status-active">Trial</span>
+                        </div>
                     )}
 
-                    <div className="my-card p-4 mb-4" style={{ maxWidth: 480 }}>
-                        <div className="d-flex justify-content-between mb-2">
-                            <span className="fM">{i18next.t('LexOne Storage Used')}</span>
-                            <span>{storage_used_mb} / {storage_limit_mb} MB</span>
+                    {storage_limit_mb > 0 && (
+                        <div className="my-card p-4 mb-4">
+                            <div className="d-flex justify-content-between mb-2">
+                                <span className="fM">{i18next.t('LexOne Storage Used')}</span>
+                                <span className="font-sm">{storage_used_mb} / {storage_limit_mb} MB</span>
+                            </div>
+                            <div style={{ background: '#eee', borderRadius: 8, height: 10, overflow: 'hidden' }}>
+                                <div style={{ background: '#0A214D', height: '100%', width: `${storagePct}%`, transition: 'width 0.3s' }} />
+                            </div>
                         </div>
-                        <div style={{ background: '#eee', borderRadius: 8, height: 10, overflow: 'hidden' }}>
-                            <div style={{ background: '#0A214D', height: '100%', width: `${storagePct}%` }} />
-                        </div>
+                    )}
+
+                    {err && <p className="text-danger mb-3">{err}</p>}
+
+                    <div className="d-flex mb-5" style={{ gap: 20, flexWrap: 'wrap' }}>
+                        {plans.map((p) => {
+                            const isCurrent = plan === p.key || (isTrial && p.key === 'basic');
+                            return (
+                                <div key={p.key} className="my-card p-4 flex-fill" style={{ minWidth: 240, border: isCurrent ? '2px solid #0A214D' : undefined }}>
+                                    <div className="d-flex justify-content-between align-items-start mb-1">
+                                        <h5 className="fB mb-0">{p.label}</h5>
+                                        {isCurrent && (
+                                            <span className="lexone-status-badge lexone-status-active">{i18next.t('LexOne Current Plan')}</span>
+                                        )}
+                                    </div>
+                                    <p className="font-sm mb-3" style={{ color: '#9a9aae' }}>{p.price}</p>
+                                    <ul className="font-sm mb-4" style={{ paddingLeft: 18 }}>
+                                        {p.features.map((f, idx) => <li key={idx}>{f}</li>)}
+                                    </ul>
+                                    {!isCurrent && (
+                                        <Button block className="PrimaryBtn" onClick={() => this.select_plan(p.key)}>
+                                            {i18next.t('LexOne Choose Plan')}
+                                        </Button>
+                                    )}
+                                </div>
+                            );
+                        })}
                     </div>
 
-                    <p className="text-danger">{err}</p>
-
-                    <div className="d-flex" style={{ gap: 24, flexWrap: 'wrap' }}>
-                        <div className="my-card p-4" style={{ width: 280, border: plan === 'basic' ? '2px solid #0A214D' : undefined }}>
-                            <h5 className="fB mb-2">{i18next.t('LexOne Basic Plan')}</h5>
-                            <ul className="font-sm">
-                                <li>{i18next.t('LexOne Basic Feature Profile')}</li>
-                                <li>{i18next.t('LexOne Basic Feature Chat')}</li>
-                                <li>{i18next.t('LexOne Basic Feature Storage')}</li>
-                                <li>{i18next.t('LexOne Basic Feature Search')}</li>
-                            </ul>
-                            <Button block className={plan === 'basic' ? '' : 'PrimaryBtn'} disabled={plan === 'basic'} onClick={() => this.select_plan('basic')}>
-                                {plan === 'basic' ? i18next.t('LexOne Current Plan') : i18next.t('LexOne Choose Plan')}
-                            </Button>
-                        </div>
-                        <div className="my-card p-4" style={{ width: 280, border: plan === 'pro' ? '2px solid #0A214D' : undefined }}>
-                            <h5 className="fB mb-2">{i18next.t('LexOne Pro Plan')}</h5>
-                            <ul className="font-sm">
-                                <li>{i18next.t('LexOne Pro Feature Top Search')}</li>
-                                <li>{i18next.t('LexOne Pro Feature Despacho')}</li>
-                                <li>{i18next.t('LexOne Pro Feature Storage')}</li>
-                            </ul>
-                            <Button block className={plan === 'pro' ? '' : 'PrimaryBtn'} disabled={plan === 'pro'} onClick={() => this.select_plan('pro')}>
-                                {plan === 'pro' ? i18next.t('LexOne Current Plan') : i18next.t('LexOne Choose Plan')}
-                            </Button>
-                        </div>
+                    <div className="my-card p-4 text-center">
+                        <h5 className="fB mb-1">{i18next.t('Payments')}</h5>
+                        <p className="font-sm mb-4" style={{ color: '#9a9aae' }}>{i18next.t('LexOne Payment Subtitle')}</p>
+                        <button
+                            onClick={() => {}}
+                            style={{
+                                background: '#FFC439', border: 'none', borderRadius: 6,
+                                padding: '12px 48px', fontWeight: 'bold', fontSize: '1rem',
+                                cursor: 'pointer',
+                            }}
+                        >
+                            PayPal
+                        </button>
+                        <p className="font-sm mt-3" style={{ color: '#9a9aae' }}>{i18next.t('LexOne Payment Coming Soon')}</p>
                     </div>
                 </div>
             </React.Fragment>

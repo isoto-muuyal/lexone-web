@@ -464,7 +464,13 @@ class TaskerSideBar extends React.Component {
 
                                     <Menu.Item key="13" onClick={this.onClose}>
                                         <Link to="/tasker/account-plan">
-                                            <span className="fM">{i18next.t("LexOne My Plan")}</span>
+                                            <span className="fM">{i18next.t("Subscription")}</span>
+                                        </Link>
+                                    </Menu.Item>
+
+                                    <Menu.Item key="14" onClick={this.onClose}>
+                                        <Link to="/tasker/payments">
+                                            <span className="fM">{i18next.t("Payments")}</span>
                                         </Link>
                                     </Menu.Item>
 
@@ -509,16 +515,9 @@ class TaskerSideBar extends React.Component {
 
                                 </Menu>
                             </div>
-                            <div className="logoutBtn px-4 mb-2">
-
-                                <Button onClick={this.AccountDelete} className="PrimaryBtn lg" block>{i18next.t("Delete Account")}</Button>
-                                <p className="text-danger">{this.state.logout_err}</p>
-
-                            </div>
                             <div className="logoutBtn px-4 mb-4">
                                 <p className="text-danger text-center">{this.state.logout_err}</p>
                                 <Button onClick={this.logout} className="PrimaryBtn lg" block>{i18next.t("Logout")}</Button>
-
                             </div>
                         </div>
 
@@ -691,6 +690,10 @@ class TaskerSideBar extends React.Component {
                             </div>
                         </div>
                         <TaskerAccountSetting close={this.onAcSettingClose} open={this.showAcSettingDrawer} userInfo={this.props.userInfo} />
+                        <div className="px-3 px-md-4 mb-3">
+                            <Button onClick={this.AccountDelete} className="PrimaryBtn lg" block>{i18next.t("Delete Account")}</Button>
+                            <p className="text-danger">{this.state.logout_err}</p>
+                        </div>
                     </Drawer>
 
                     {/* Deactivate sidebar */}

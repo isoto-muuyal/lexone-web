@@ -9,6 +9,7 @@ import AssistantDashboard from './Pages/Despacho/AssistantDashboard';
 import AdminLogin from './Pages/Admin/AdminLogin';
 import AdminDashboard from './Pages/Admin/AdminDashboard';
 import AccountPlan from './Pages/Tasker/AccountPlan';
+import DespachoSubscription from './Pages/Despacho/DespachoSubscription';
 import UserLogin from './Pages/User/UserLogin';
 import UserSignup from './Pages/User/UserSignup';
 import ScrollRestoration from './components/ScrollRestoration';
@@ -166,6 +167,7 @@ class App extends Component {
                   <Route exact path="/despacho/despacho-signup" component={(props) => this.state.user_info === null ? (<DespachoSignup {...props}/>) : <Redirect to="/"/>} />
                   <Route exact path="/despacho/despacho-login" component={(props) => this.state.user_info === null ? (<DespachoLogin {...props}/>) : <Redirect to="/"/>} />
                   <Route exact path="/despacho/dashboard" component={(props) => this.state.user_info && this.state.user_info.type === 'despacho' ? (<AssistantDashboard {...props}/>) : (<Redirect to="/despacho/despacho-login"/>)} />
+                  <Route exact path="/despacho/subscription" component={(props) => this.state.user_info && this.state.user_info.type === 'despacho' ? (<DespachoSubscription {...props}/>) : (<Redirect to="/despacho/despacho-login"/>)} />
                   <Route exact path="/admin/admin-login" component={(props) => this.state.user_info === null ? (<AdminLogin {...props}/>) : <Redirect to="/"/>} />
                   <Route exact path="/admin/dashboard" component={(props) => this.state.user_info && this.state.user_info.type === 'admin' ? (<AdminDashboard {...props}/>) : (<Redirect to="/admin/admin-login"/>)} />
                   <Route exact path="/tasker/account-plan" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<AccountPlan {...props}/>) : (<Redirect to="/tasker/tasker-login"/>)} />

@@ -3,6 +3,7 @@ import { Link, withRouter } from "react-router-dom";
 import { Button } from 'antd';
 import ProfileSideBar from './headerModules/profileSideBar';
 import TaskerSideBar from '../components/TaskerHeaderModules/TaskerSidebar';
+import DespachoSidebar from '../components/DespachoHeaderModules/DespachoSidebar';
 import axios from 'axios';
 import {loggedin} from '../redux/actions';
 import {connect} from 'react-redux';
@@ -381,6 +382,8 @@ class Header extends React.Component {
                                 <ProfileSideBar userImage={this.props.user.user_image} userName={this.props.user.name} userInfo={this.props.user}/>
                                 : this.props.user.type === "tasker" ?
                                 <TaskerSideBar userImage={this.props.user.user_image} userName={this.props.user.name} userInfo={this.props.user}/>
+                                : this.props.user.type === "despacho" ?
+                                <DespachoSidebar userInfo={this.props.user}/>
                                 : null
                             ),
                         ]
