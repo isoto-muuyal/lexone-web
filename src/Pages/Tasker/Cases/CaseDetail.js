@@ -43,6 +43,7 @@ class CaseDetail extends Component {
             cas: null,
             client: null,
             documents: [],
+            activities: [],
             is_mock: false,
             upload_modal: false,
             upload_type: null,
@@ -50,6 +51,11 @@ class CaseDetail extends Component {
             upload_file_name: '',
             activity_drawer: false,
             selected_activity: null,
+            activity_form: false,
+            new_activity_desc: '',
+            new_activity_date: '',
+            new_activity_status: 'en_progreso',
+            activity_saving: false,
             colleagues: [],
             assign_selection: [],
             assign_saving: false,
@@ -77,12 +83,20 @@ class CaseDetail extends Component {
                 } catch {
                     documents = [...cas.documents];
                 }
-                this.setState({ cas, client, documents });
+                let activities;
+                try {
+                    const savedActs = localStorage.getItem(`mock_acts_${case_id}`);
+                    activities = savedActs ? JSON.parse(savedActs) : [...(cas.activities || [])];
+                } catch {
+                    activities = [...(cas.activities || [])];
+                }
+                this.setState({ cas, client, documents, activities });
             }
             return;
         }
         this.load_case();
         this.load_colleagues();
+        this.load_activities();
     }
 
     auth_config() {
@@ -97,10 +111,21 @@ class CaseDetail extends Component {
                 this.setState({
                     cas: res.data.case,
                     documents: res.data.case.documents,
+                    activities: res.data.case.activities || [],
                     assign_selection: (res.data.case.assigned_tasker_ids || []).filter((id) => id !== tasker_id),
                 });
             }
         });
+    };
+
+    load_activities = () => {
+        const { case_id } = this.props.match.params;
+        axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${case_id}/activities`, this.auth_config())
+            .then((res) => {
+                if (res.data && res.data.status_code === 200) {
+                    this.setState({ activities: res.data.activities });
+                }
+            }).catch(() => {});
     };
 
     load_colleagues = () => {
@@ -202,6 +227,62 @@ class CaseDetail extends Component {
         this.setState({ activity_drawer: false });
     }
 
+    toggle_activity_form = () => {
+        this.setState(s => ({
+            activity_form: !s.activity_form,
+            new_activity_desc: '',
+            new_activity_date: '',
+            new_activity_status: 'en_progreso',
+        }));
+    }
+
+    create_activity = () => {
+        const { is_mock, cas, activities, new_activity_desc, new_activity_date, new_activity_status } = this.state;
+        if (!new_activity_desc.trim()) return;
+
+        if (is_mock) {
+            const new_act = {
+                activity_id: `act-${cas.case_id}-${Date.now()}`,
+                description: new_activity_desc.trim(),
+                date: new_activity_date || new Date().toISOString().split('T')[0],
+                status: new_activity_status,
+                category: '',
+                type: '',
+                notes: '',
+            };
+            const updated = [...activities, new_act];
+            localStorage.setItem(`mock_acts_${cas.case_id}`, JSON.stringify(updated));
+            this.setState({ activities: updated, activity_form: false, new_activity_desc: '', new_activity_date: '', new_activity_status: 'en_progreso' });
+            return;
+        }
+
+        const { case_id } = this.props.match.params;
+        const config = { headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: localStorage.getItem('access_token') } };
+        const params = new URLSearchParams();
+        params.append('description', new_activity_desc.trim());
+        if (new_activity_date) params.append('date', new_activity_date);
+        params.append('status', new_activity_status);
+
+        this.setState({ activity_saving: true });
+        axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${case_id}/activities`, params, config)
+            .then(res => {
+                this.setState({ activity_saving: false });
+                if (res.data.status_code === 200) {
+                    this.setState({ activities: [...activities, res.data.activity], activity_form: false, new_activity_desc: '', new_activity_date: '', new_activity_status: 'en_progreso' });
+                }
+            }).catch(() => this.setState({ activity_saving: false }));
+    }
+
+    activityStatusLabel(status) {
+        const map = { en_progreso: 'En progreso', pausada: 'Pausada', completada: 'Completada', cancelada: 'Cancelada' };
+        return map[status] || status;
+    }
+
+    activityStatusClass(status) {
+        const map = { en_progreso: 'lexone-status-active', pausada: 'lexone-status-pending', completada: 'lexone-status-success', cancelada: 'lexone-status-muted' };
+        return map[status] || 'lexone-status-pending';
+    }
+
     statusLabel(status) {
         const map = { started: 'En curso', accepted: 'Aceptado', completed: 'Completado', pending: 'Pendiente' };
         return map[status] || status;
@@ -219,11 +300,11 @@ class CaseDetail extends Component {
 
     render() {
         const {
-            cas, client, documents, is_mock, upload_modal, upload_type, upload_file_name,
-            activity_drawer, selected_activity, colleagues, assign_selection, assign_saving, assign_msg,
+            cas, client, documents, activities, is_mock, upload_modal, upload_type, upload_file_name,
+            activity_drawer, selected_activity, activity_form, new_activity_desc, new_activity_date,
+            new_activity_status, activity_saving, colleagues, assign_selection, assign_saving, assign_msg,
         } = this.state;
         if (!cas) return null;
-        const activities = cas.activities || [];
 
         return (
             <React.Fragment>
@@ -359,7 +440,62 @@ class CaseDetail extends Component {
                             </div>
 
                             <div className="my-card p-4 mt-4">
-                                <h6 className="fM mb-3">Historial de actividades</h6>
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <h6 className="fM mb-0">Actividades</h6>
+                                    <Button onClick={this.toggle_activity_form} className="PrimaryBtn">
+                                        {activity_form ? 'Cancelar' : '+ Nueva actividad'}
+                                    </Button>
+                                </div>
+
+                                {activity_form && (
+                                    <div className="my-card p-3 mb-4" style={{ background: 'rgba(10,33,77,0.04)' }}>
+                                        <div className="mb-3">
+                                            <label className="d-block mb-1 font-sm fM">Descripción</label>
+                                            <textarea
+                                                className="form-control font-sm"
+                                                rows={3}
+                                                value={new_activity_desc}
+                                                onChange={e => this.setState({ new_activity_desc: e.target.value })}
+                                                placeholder="Descripción breve de la actividad..."
+                                            />
+                                        </div>
+                                        <div className="d-flex mb-3" style={{ gap: 12, flexWrap: 'wrap' }}>
+                                            <div className="flex-fill">
+                                                <label className="d-block mb-1 font-sm fM">Fecha</label>
+                                                <input
+                                                    type="date"
+                                                    className="form-control font-sm"
+                                                    value={new_activity_date}
+                                                    onChange={e => this.setState({ new_activity_date: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="flex-fill">
+                                                <label className="d-block mb-1 font-sm fM">Estado</label>
+                                                <Select
+                                                    style={{ width: '100%' }}
+                                                    value={new_activity_status}
+                                                    onChange={val => this.setState({ new_activity_status: val })}
+                                                    getPopupContainer={trigger => trigger.parentNode}
+                                                >
+                                                    <Option value="en_progreso">En progreso</Option>
+                                                    <Option value="pausada">Pausada</Option>
+                                                    <Option value="completada">Completada</Option>
+                                                    <Option value="cancelada">Cancelada</Option>
+                                                </Select>
+                                            </div>
+                                        </div>
+                                        <div className="d-flex justify-content-end">
+                                            <Button
+                                                onClick={this.create_activity}
+                                                className="PrimaryBtn"
+                                                loading={activity_saving}
+                                                disabled={!new_activity_desc.trim()}
+                                            >
+                                                Guardar
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
 
                                 {activities.length === 0 ? (
                                     <p className="lexone-empty-state">Sin actividades registradas.</p>
@@ -369,28 +505,34 @@ class CaseDetail extends Component {
                                             <thead>
                                                 <tr>
                                                     <th>Fecha</th>
-                                                    <th>Categoría</th>
-                                                    <th>Tipo</th>
+                                                    <th>Estado</th>
                                                     <th>Descripción</th>
-                                                    <th>Notas</th>
+                                                    {activities[0] && activities[0].category !== undefined && <th>Categoría</th>}
+                                                    {activities[0] && activities[0].notes !== undefined && <th>Notas</th>}
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {activities.map(activity => (
                                                     <tr
-                                                        key={activity.activity_id}
+                                                        key={activity.activity_id || activity._id}
                                                         className="lexone-activity-row"
                                                         onClick={() => this.open_activity(activity)}
                                                     >
                                                         <td style={{ whiteSpace: 'nowrap' }}>{activity.date}</td>
-                                                        <td>{activity.category}</td>
-                                                        <td>{activity.type}</td>
+                                                        <td>
+                                                            <span className={`lexone-status-badge ${this.activityStatusClass(activity.status)}`}>
+                                                                {this.activityStatusLabel(activity.status)}
+                                                            </span>
+                                                        </td>
                                                         <td className="lexone-case-desc">
                                                             {truncate(activity.description, ACTIVITY_DESC_LIMIT)}
                                                         </td>
-                                                        <td className="lexone-case-desc">
-                                                            {truncate(activity.notes, ACTIVITY_DESC_LIMIT)}
-                                                        </td>
+                                                        {activity.category !== undefined && <td>{activity.category}</td>}
+                                                        {activity.notes !== undefined && (
+                                                            <td className="lexone-case-desc">
+                                                                {truncate(activity.notes, ACTIVITY_DESC_LIMIT)}
+                                                            </td>
+                                                        )}
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -403,7 +545,7 @@ class CaseDetail extends Component {
                 </div>
 
                 <Drawer
-                    title={selected_activity ? selected_activity.category : 'Actividad'}
+                    title={selected_activity ? (selected_activity.category || 'Actividad') : 'Actividad'}
                     placement="right"
                     onClose={this.close_activity}
                     visible={activity_drawer}
@@ -418,21 +560,37 @@ class CaseDetail extends Component {
                                         <td className="pb-2">{selected_activity.date}</td>
                                     </tr>
                                     <tr>
-                                        <td className="pr-3 pb-2 lexone-text-muted" style={{ whiteSpace: 'nowrap' }}>Categoría:</td>
-                                        <td className="pb-2">{selected_activity.category}</td>
+                                        <td className="pr-3 pb-2 lexone-text-muted" style={{ whiteSpace: 'nowrap' }}>Estado:</td>
+                                        <td className="pb-2">
+                                            <span className={`lexone-status-badge ${this.activityStatusClass(selected_activity.status)}`}>
+                                                {this.activityStatusLabel(selected_activity.status)}
+                                            </span>
+                                        </td>
                                     </tr>
-                                    <tr>
-                                        <td className="pr-3 pb-2 lexone-text-muted" style={{ whiteSpace: 'nowrap' }}>Tipo:</td>
-                                        <td className="pb-2">{selected_activity.type}</td>
-                                    </tr>
+                                    {selected_activity.category && (
+                                        <tr>
+                                            <td className="pr-3 pb-2 lexone-text-muted" style={{ whiteSpace: 'nowrap' }}>Categoría:</td>
+                                            <td className="pb-2">{selected_activity.category}</td>
+                                        </tr>
+                                    )}
+                                    {selected_activity.type && (
+                                        <tr>
+                                            <td className="pr-3 pb-2 lexone-text-muted" style={{ whiteSpace: 'nowrap' }}>Tipo:</td>
+                                            <td className="pb-2">{selected_activity.type}</td>
+                                        </tr>
+                                    )}
                                 </tbody>
                             </table>
 
                             <h6 className="fM mb-2">Descripción</h6>
                             <p style={{ lineHeight: 1.7, color: '#444' }}>{selected_activity.description}</p>
 
-                            <h6 className="fM mb-2 mt-4">Notas</h6>
-                            <p style={{ lineHeight: 1.7, color: '#444' }}>{selected_activity.notes || 'Sin notas.'}</p>
+                            {selected_activity.notes !== undefined && (
+                                <React.Fragment>
+                                    <h6 className="fM mb-2 mt-4">Notas</h6>
+                                    <p style={{ lineHeight: 1.7, color: '#444' }}>{selected_activity.notes || 'Sin notas.'}</p>
+                                </React.Fragment>
+                            )}
                         </div>
                     )}
                 </Drawer>

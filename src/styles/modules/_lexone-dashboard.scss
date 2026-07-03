@@ -310,6 +310,12 @@
   color: $red;
 }
 
+.lexone-status-muted {
+  background: rgba(156, 164, 171, 0.1);
+  color: $lightTxtClr;
+  text-decoration: line-through;
+}
+
 // ── Client card grid (dashboard preview + full list) ──────────────────────────
 
 .lexone-text-muted {
