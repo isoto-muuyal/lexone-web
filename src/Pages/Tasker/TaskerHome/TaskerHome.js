@@ -4,12 +4,13 @@ import { Select } from 'antd';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from '../../../../node_modules/recharts';
 import RecentTaskSlider from '../../../components/HomePage/RecentTaskSlider';
 import axios from 'axios';
-import MetaDecorator from '../../../components/MetaDecorator';  
+import MetaDecorator from '../../../components/MetaDecorator';
 import Loader from "react-loader-spinner";
 import i18next from "i18next";
 import Swal from 'sweetalert2';
 import { isMockToken, MOCK_LAWYER_PROFILE_DETAIL, MOCK_LAWYER_DASHBOARD, MOCK_CLIENTS, MOCK_APPOINTMENTS, MOCK_CASES } from '../../../utils/mockAuth';
 
+const PAGE_SIZE = 5;
 
 const Toast = Swal.mixin({
     toast: true,
@@ -52,6 +53,9 @@ class TaskerHome extends Component {
             cases: [],
             caseQuery: '',
             caseResults: null,
+            pageTotal: 1,
+            pageAccepted: 1,
+            pageCompleted: 1,
         }
     }
     componentDidMount = () => {
@@ -68,7 +72,7 @@ class TaskerHome extends Component {
                     home_info: MOCK_LAWYER_DASHBOARD,
                     clients: MOCK_CLIENTS,
                     appointments: MOCK_APPOINTMENTS,
-                    cases: (MOCK_CASES || []).filter(c => c.status !== 'completed'),
+                    cases: MOCK_CASES || [],
                     is_loading: false,
                 }, () => this.change_chart_dynamically('Weekly'));
                 return;
@@ -89,7 +93,7 @@ class TaskerHome extends Component {
                 .then (res => {
                     if(res.data.status_code === 200) {
                         this.setState({ user_profile : res.data });
-                    } 
+                    }
                     else if(res.data.status_code === 401) {
                         localStorage.removeItem('access_token');
                         localStorage.removeItem('user');
@@ -121,18 +125,12 @@ class TaskerHome extends Component {
             axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${user_id}`, authConfig)
             .then(res => {
                 if (res.data.status_code === 200) {
-                    this.setState({ cases: res.data.cases.filter(c => c.status !== 'completed') });
+                    this.setState({ cases: res.data.cases });
                 }
             }).catch(() => {});
         }
     }
     open_payment_link = () =>{
-        // var general_info = JSON.parse(localStorage.getItem('general_info'));
-        // var path = `${process.env.REACT_APP_FRONT_BASE_URL}/tasker/update-payout`;
-        // var client_id = general_info.stripe_clientid;
-        // // window.location.href = `https://connect.stripe.com/express/oauth/authorize?redirect_uri=${path}/&client_id=${client_id}`;
-        // window.location.href = `https://connect.stripe.com/express/oauth/authorize?response_type=code&client_id=${client_id}&scope=read_write&redirect_uri=${path}`;
-
         if(this.state.call_once === false) {
             if(localStorage.getItem('user') === null) {
                 this.props.history.push('/tasker/tasker-login');
@@ -141,18 +139,13 @@ class TaskerHome extends Component {
             else {
                 var user_info = JSON.parse(localStorage.getItem('user'));
                 var tasker_id = user_info.user_id;
-                
-                //var token = new URLSearchParams(this.props.location.search).get("code");
-
                 axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/stripeurl/${tasker_id}`)
                 .then (res=>{
                     this.setState({
                         call_once : true
                     },()=>{
-                         console.log(res.data);
                         if(res.data.status_code === 200) {
-                           window.location.href = res.data.stripe_url; 
-                          
+                           window.location.href = res.data.stripe_url;
                         }
                         else {
                             Toast.fire({
@@ -164,7 +157,6 @@ class TaskerHome extends Component {
                     })
                 });
             }
-            
         }
     }
     searchCases = () => {
@@ -187,9 +179,67 @@ class TaskerHome extends Component {
         else if (value === 'Monthly') {
             this.setState({ earn_statistics : this.state.home_info && this.state.home_info.earn.month })
         }
-    }   
+    }
+
+    renderCaseList(items, page, pageKey) {
+        const total = items.length;
+        const totalPages = Math.ceil(total / PAGE_SIZE);
+        const slice = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+        if (total === 0) {
+            return <p className="lexone-empty-state">{i18next.t('No cases yet.')}</p>;
+        }
+        return (
+            <React.Fragment>
+                <ul className="lexone-history-list">
+                    {slice.map(c => (
+                        <li
+                            key={c.case_id}
+                            className="lexone-history-item cursorPointer"
+                            onClick={() => this.props.history.push(`/tasker/cases/${c.case_id}`)}
+                        >
+                            <div className="lexone-history-details">
+                                <strong>{c.reference_id || i18next.t('Untitled Case')}</strong>
+                                {c.client_name && <span className="lexone-history-specialty">{c.client_name}</span>}
+                                {c.description && (
+                                    <span className="lexone-history-date">
+                                        {c.description.length > 90 ? c.description.slice(0, 90) + '…' : c.description}
+                                    </span>
+                                )}
+                            </div>
+                            <span className={`lexone-status-badge ${
+                                c.status === 'completed' ? 'lexone-status-success' :
+                                c.status === 'accepted'  ? 'lexone-status-active'  :
+                                c.status === 'started'   ? 'lexone-status-active'  :
+                                'lexone-status-pending'
+                            }`}>{c.status}</span>
+                        </li>
+                    ))}
+                </ul>
+                {totalPages > 1 && (
+                    <div className="lexone-pagination">
+                        <button
+                            className="lexone-page-btn"
+                            disabled={page <= 1}
+                            onClick={() => this.setState({ [pageKey]: page - 1 })}
+                        >‹</button>
+                        <span className="lexone-page-info">{page} / {totalPages}</span>
+                        <button
+                            className="lexone-page-btn"
+                            disabled={page >= totalPages}
+                            onClick={() => this.setState({ [pageKey]: page + 1 })}
+                        >›</button>
+                    </div>
+                )}
+            </React.Fragment>
+        );
+    }
+
     render() {
-        
+        const { cases, pageTotal, pageAccepted, pageCompleted } = this.state;
+        const acceptedCases  = cases.filter(c => c.status === 'accepted');
+        const completedCases = cases.filter(c => c.status === 'completed');
+
         return (
             <React.Fragment>
                 <div className={ this.state.is_loading === true ?  "loadercls"  : "" }>
@@ -223,7 +273,7 @@ class TaskerHome extends Component {
                                     ) : (
                                         <ul className="lexone-history-list mt-2">
                                             {this.state.caseResults.map(c => (
-                                                <li key={c.case_id} className="lexone-history-item" style={{ cursor: 'pointer' }}
+                                                <li key={c.case_id} className="lexone-history-item cursorPointer"
                                                     onClick={() => this.props.history.push(`/tasker/cases/${c.case_id}`)}>
                                                     <div className="lexone-history-details">
                                                         <strong>{c.reference_id || i18next.t('Untitled Case')}</strong>
@@ -242,68 +292,30 @@ class TaskerHome extends Component {
                     <div className="container">
                         <div className="pt-5">
                             <div className="taskerHome">
-                                <section className="mb-5">
-                                    <h4 className="title fM">{ i18next.t('Dashboard') }</h4>
-                                    <div className="box fiveColumn">
-                                        <div className="row px-sm-3 px-0">
-                                            <div className="col-xl-5 col-lg-5 col-md-5 col-sm-5 col-5 mb-4 mb-xl-0">
-                                                <Link to="/tasker/cases" className="my-card p-3 lexone-stat-link">
-                                                    <div className="d-flex">
-                                                        <div className="mt-1">
-                                                            <span className="align-self-center mr-2 red"></span>
-                                                        </div>
-                                                        <p className="align-self-center mb-0 font-lg">{ i18next.t('Total Tasks') }</p>
-                                                    </div>
-                                                    <p className="font-xxl fM mb-0 mt-2">{ this.state.home_info ? this.state.home_info.total_tasks : 0 }</p>
-                                                </Link>
-                                            </div>
-                                            <div className="col-xl-5 col-lg-5 col-md-5 col-sm-5 col-5 mb-4 mb-xl-0">
-                                                <Link to="/tasker/my-booking" className="my-card p-3 lexone-stat-link">
-                                                    <div className="d-flex">
-                                                        <div className="mt-1">
-                                                            <span className="align-self-center mr-2 orange"></span>
-                                                        </div>
-                                                        <p className="align-self-center mb-0 font-lg">{ i18next.t('Accepted task') }</p>
-                                                    </div>
-                                                    <p className="font-xxl fM mb-0 mt-2">{ this.state.home_info ? this.state.home_info.upcoming_tasks : 0 }</p>
-                                                </Link>
-                                            </div>
-                                            <div className="col-xl-5 col-lg-5 col-md-5 col-sm-5 col-5 mb-4 mb-xl-0">
-                                                <Link to="/tasker/my-booking" className="my-card p-3 lexone-stat-link">
-                                                    <div className="d-flex">
-                                                        <div className="mt-1">
-                                                            <span className="mr-2 green"></span>
-                                                        </div>
-                                                        <p className="align-self-center mb-0 font-lg">{ i18next.t('Total Earnings') }</p>
-                                                    </div>
-                                                    <p className="font-xxl fM mb-0 mt-2">{this.props.general_info && this.props.general_info.currency_symbol } { this.state.home_info ? this.state.home_info.total_earnings : 0 }</p>
-                                                </Link>
-                                            </div>
-                                            <div className="col-xl-5 col-lg-5 col-md-5 col-sm-5 col-5 mb-4 mb-xl-0">
-                                                <Link to="/tasker/my-booking" className="my-card p-3 lexone-stat-link">
-                                                    <div className="d-flex">
-                                                        <div className="mt-1">
-                                                            <span className="align-self-center mr-2 blue"></span>
-                                                        </div>
-                                                        <p className="align-self-center mb-0 font-lg">{ i18next.t('Completed task') }</p>
-                                                    </div>
-                                                    <p className="font-xxl fM mb-0 mt-2">{ this.state.home_info ? this.state.home_info.completed_tasks : 0 }</p>
-                                                </Link>
-                                            </div>
-                                            <div className="col-xl-5 col-lg-5 col-md-5 col-sm-5 col-5 mb-4 mb-xl-0">
-                                                <Link to="/tasker/my-booking" className="my-card p-3 lexone-stat-link">
-                                                    <div className="d-flex">
-                                                        <div className="mt-1">
-                                                            <span className="mr-2 yellow"></span>
-                                                        </div>
-                                                        <p className="align-self-center mb-0 font-lg">{ i18next.t('Pending Earnings') }</p>
-                                                    </div>
-                                                    <p className="font-xxl fM mb-0 mt-2">{this.props.general_info && this.props.general_info.currency_symbol } { this.state.home_info ? this.state.home_info.pending_earnings : 0 }</p>
-                                                </Link>
-                                            </div>
 
-                                        </div>
+                                {/* Total Matters */}
+                                <section className="mb-5">
+                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                        <h4 className="title fM mb-0">{ i18next.t('Total Tasks') } ({cases.length})</h4>
+                                        <Link to="/tasker/cases" className="defaultColor font-sm">{ i18next.t('View all') }</Link>
                                     </div>
+                                    {this.renderCaseList(cases, pageTotal, 'pageTotal')}
+                                </section>
+
+                                {/* Accepted Matters */}
+                                <section className="mb-5">
+                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                        <h4 className="title fM mb-0">{ i18next.t('Accepted task') } ({acceptedCases.length})</h4>
+                                    </div>
+                                    {this.renderCaseList(acceptedCases, pageAccepted, 'pageAccepted')}
+                                </section>
+
+                                {/* Completed Matters */}
+                                <section className="mb-5">
+                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                        <h4 className="title fM mb-0">{ i18next.t('Completed task') } ({completedCases.length})</h4>
+                                    </div>
+                                    {this.renderCaseList(completedCases, pageCompleted, 'pageCompleted')}
                                 </section>
 
                                 {/* Clients section */}
@@ -372,13 +384,9 @@ class TaskerHome extends Component {
                                             </div>
                                         </div>
                                         <div className="graph p-2 p-sm-4 mb-5">
-
                                             <div className="d-flex">
-                                                {/* <div className="tasks d-flex mr-4"><span className="align-self-center mr-2"></span><p className="align-self-center mb-0">Tasks</p></div> */}
                                                 <div className="earn d-flex"><span className="align-self-center mr-2"></span><p className="align-self-center mb-0">{ i18next.t('Earns') }</p></div>
                                             </div>
-
-
                                             <div style={{ width: '99%', height: 300 }}>
                                                 <ResponsiveContainer>
                                                     <AreaChart
@@ -399,18 +407,17 @@ class TaskerHome extends Component {
                                     </section>
                                     <section className="mb-5">
                                     {
-                                    this.state.home_info && typeof this.state.home_info.upcoming !== 'undefined' && this.state.home_info.upcoming.length > 0 &&                    
+                                    this.state.home_info && typeof this.state.home_info.upcoming !== 'undefined' && this.state.home_info.upcoming.length > 0 &&
                                         <RecentTask title={ i18next.t("Upcoming Tasks") } upcoming_tasks={this.state.home_info.upcoming}/>
                                     }
                                     </section>
                                     </>
                                     :
-                                    this.state.user_profile && this.state.user_profile.payment_verified === "false" ? 
+                                    this.state.user_profile && this.state.user_profile.payment_verified === "false" ?
                                     <div className="d-flex justify-content-center align-items-center">
                                         <div className="emptydetail">
                                             <img src={require("../../../assets/images/deactivate.png")} alt=""
                                                 className=""  />
-
                                             <div className="emptycontent text-center">
                                                 <h3 className="title fM"> { i18next.t("Payment details") }</h3>
                                                 <h5>{ i18next.t("Add Payment To Activate Your Account") }</h5>
@@ -424,7 +431,6 @@ class TaskerHome extends Component {
                                         <div className="emptydetail">
                                             <img src={require("../../../assets/images/deactivate.png")} alt=""
                                                 className=""  />
-
                                             <div className="emptycontent text-center">
                                                 <h3 className="title fM"> { i18next.t("Profile Details") }</h3>
                                                 <h5>{ i18next.t("Yet to be Approved by Admin.") }</h5>

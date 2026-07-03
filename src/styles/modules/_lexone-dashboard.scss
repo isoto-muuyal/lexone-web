@@ -19,6 +19,36 @@
   }
 }
 
+.lexone-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.lexone-page-btn {
+  background: none;
+  border: 1px solid #d7dde6;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  color: $lexNavy;
+  transition: border-color 0.15s;
+
+  &:hover:not(:disabled) { border-color: $accentClr; color: $accentClr; }
+  &:disabled { opacity: 0.35; cursor: default; }
+}
+
+.lexone-page-info {
+  font-size: 0.85rem;
+  color: $lightTxtClr;
+  font-family: "AvertaSemiBold";
+  min-width: 48px;
+  text-align: center;
+}
+
 .lexone-case-search-results {
   margin-top: 8px;
   border: 1px solid #e8ebf0;
