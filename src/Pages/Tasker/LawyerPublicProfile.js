@@ -4,6 +4,26 @@ import axios from 'axios';
 import Loader from 'react-loader-spinner';
 import MetaDecorator from '../../components/MetaDecorator';
 
+const DAY_NAMES = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado', 7: 'Domingo' };
+
+function group_windows(weekly_windows) {
+    const map = {};
+    (weekly_windows || []).forEach(w => {
+        if (!map[w.day_of_week]) map[w.day_of_week] = [];
+        map[w.day_of_week].push(`${w.start_time} – ${w.end_time}`);
+    });
+    return map;
+}
+
+function fmt_time(t) {
+    if (!t) return t;
+    const [h, m] = t.split(':');
+    const hour = parseInt(h);
+    const ampm = hour >= 12 ? 'pm' : 'am';
+    const h12 = hour % 12 || 12;
+    return `${h12}:${m} ${ampm}`;
+}
+
 class LawyerPublicProfile extends Component {
     constructor(props) {
         super(props);
@@ -144,6 +164,46 @@ class LawyerPublicProfile extends Component {
                             </Button>
                         </div>
                     </div>
+
+                    {/* Availability */}
+                    {(() => {
+                        const avail_map = group_windows(profile.weekly_windows);
+                        const days_with_avail = Object.keys(avail_map).map(Number).sort();
+                        if (days_with_avail.length === 0) return null;
+                        return (
+                            <div className="my-card p-4 mb-4">
+                                <h6 className="fM mb-3">Disponibilidad</h6>
+                                <table className="w-100 font-sm">
+                                    <tbody>
+                                        {[1, 2, 3, 4, 5].map(day => (
+                                            <tr key={day}>
+                                                <td className="pb-2 lexone-text-muted" style={{ width: 110, verticalAlign: 'top' }}>
+                                                    {DAY_NAMES[day]}
+                                                </td>
+                                                <td className="pb-2">
+                                                    {avail_map[day] ? (
+                                                        avail_map[day].map((block, i) => {
+                                                            const [s, e] = block.split(' – ');
+                                                            return (
+                                                                <span key={i} className="d-inline-block mr-2 mb-1" style={{
+                                                                    background: '#f0f4ff', borderRadius: 4,
+                                                                    padding: '2px 8px', color: '#0A214D', fontFamily: 'AvertaSemiBold',
+                                                                }}>
+                                                                    {fmt_time(s)} – {fmt_time(e)}
+                                                                </span>
+                                                            );
+                                                        })
+                                                    ) : (
+                                                        <span className="lexone-text-muted">No disponible</span>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        );
+                    })()}
 
                     <p className="font-sm lexone-text-muted text-center">
                         ¿No tienes cuenta? <a href="/user/user-signup" className="defaultColor">Crea una cuenta gratis</a> para enviar mensajes a este abogado.
