@@ -44,6 +44,7 @@ import ClientDetail from './Pages/Tasker/Clients/ClientDetail';
 import CaseList from './Pages/Tasker/Cases/CaseList';
 import CaseDetail from './Pages/Tasker/Cases/CaseDetail';
 import CalendarPage from './Pages/Tasker/Calendar/CalendarPage';
+import AvailabilityPage from './Pages/Tasker/Calendar/AvailabilityPage';
 import MyServiceView from './Pages/Tasker/MyServices/MyServiceView';
 import MyPortfolio from './Pages/Tasker/MyPortfolio';
 import ForgotPassword from './components/ForgotPassword';
@@ -209,6 +210,7 @@ class App extends Component {
                   <Route exact path="/tasker/cases" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<CaseList {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />
                   <Route exact path="/tasker/cases/:case_id" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<CaseDetail {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />
                   <Route exact path="/tasker/calendar" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<CalendarPage {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />
+                  <Route exact path="/tasker/availability" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<AvailabilityPage {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />
                   <Route exact path="/tasker/my-portfolio" component={(props) => this.state.user_info && this.state.user_info.type !== undefined && this.state.user_info.type === 'tasker' ? (<MyPortfolio {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />
                   {/* <Route exact path="/tasker/add-services" component={(props) => this.state.user_info && this.state.user_info.type !== undefined && this.state.user_info.type === 'tasker' ? (<AddServices {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} /> */}
                   <Route exact path="/tasker/add-services" component={AddServices} />

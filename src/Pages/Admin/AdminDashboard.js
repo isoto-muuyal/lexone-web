@@ -25,12 +25,19 @@ class AdminDashboard extends Component {
             plan_filter: '',
             pricing: null,
             pricing_err: '',
+            banners: [],
+            banner_url: '',
+            banner_file: null,
+            banner_file_name: '',
+            banner_uploading: false,
         };
+        this.banner_input_ref = React.createRef();
     }
 
     componentDidMount = () => {
         this.load_users();
         this.load_pricing();
+        this.load_banners();
     };
 
     auth_config = () => ({ headers: { Authorization: localStorage.getItem('access_token') } });
@@ -127,6 +134,45 @@ class AdminDashboard extends Component {
                 Toast.fire({ icon: 'success', title: i18next.t('Save') });
             } else {
                 this.setState({ pricing_err: res.data.message });
+            }
+        });
+    };
+
+    load_banners = () => {
+        axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/admin/banners`, this.auth_config()).then((res) => {
+            if (res.data.status_code === 200) this.setState({ banners: res.data.banners });
+        });
+    };
+
+    upload_banner = () => {
+        const { banner_file, banner_url } = this.state;
+        if (!banner_file) return;
+        const formData = new FormData();
+        formData.append('image', banner_file);
+        formData.append('url', banner_url || '#');
+        const config = { headers: { ...this.auth_config().headers, 'Content-Type': 'multipart/form-data' } };
+        this.setState({ banner_uploading: true });
+        axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/admin/banners`, formData, config).then((res) => {
+            this.setState({ banner_uploading: false });
+            if (res.data.status_code === 200) {
+                this.setState({ banners: [res.data.banner, ...this.state.banners], banner_file: null, banner_file_name: '', banner_url: '' });
+                Toast.fire({ icon: 'success', title: 'Banner agregado' });
+            }
+        }).catch(() => this.setState({ banner_uploading: false }));
+    };
+
+    delete_banner = (banner_id) => {
+        axios.delete(`${process.env.REACT_APP_BASE_URL}/web/api/v1/admin/banners/${banner_id}`, this.auth_config()).then(() => {
+            this.setState({ banners: this.state.banners.filter(b => b.banner_id !== banner_id) });
+        });
+    };
+
+    toggle_banner = (banner_id) => {
+        axios.put(`${process.env.REACT_APP_BASE_URL}/web/api/v1/admin/banners/${banner_id}/toggle`, null, this.auth_config()).then((res) => {
+            if (res.data.status_code === 200) {
+                this.setState({
+                    banners: this.state.banners.map(b => b.banner_id === banner_id ? { ...b, status: res.data.status } : b),
+                });
             }
         });
     };
@@ -240,6 +286,79 @@ class AdminDashboard extends Component {
         );
     };
 
+    render_banners_tab = () => {
+        const { banners, banner_url, banner_file_name, banner_uploading } = this.state;
+        return (
+            <div>
+                <div className="my-card p-4 mb-4" style={{ maxWidth: 520 }}>
+                    <h6 className="fM mb-3">Agregar banner</h6>
+                    <div className="mb-3">
+                        <label className="d-block mb-1 font-sm fM">Imagen</label>
+                        <div className="d-flex align-items-center" style={{ gap: 10 }}>
+                            <Button onClick={() => this.banner_input_ref.current.click()} className="SecondaryBtn">
+                                Seleccionar imagen
+                            </Button>
+                            <span className="font-sm lexone-text-muted">{banner_file_name || 'Ningún archivo seleccionado'}</span>
+                            <input
+                                ref={this.banner_input_ref}
+                                type="file"
+                                accept="image/*"
+                                style={{ display: 'none' }}
+                                onChange={e => {
+                                    const f = e.target.files[0];
+                                    if (f) this.setState({ banner_file: f, banner_file_name: f.name });
+                                }}
+                            />
+                        </div>
+                    </div>
+                    <div className="mb-3">
+                        <label className="d-block mb-1 font-sm fM">URL al hacer click (opcional)</label>
+                        <Input
+                            placeholder="https://..."
+                            value={banner_url}
+                            onChange={e => this.setState({ banner_url: e.target.value })}
+                        />
+                    </div>
+                    <Button
+                        className="PrimaryBtn"
+                        loading={banner_uploading}
+                        disabled={!this.state.banner_file}
+                        onClick={this.upload_banner}
+                    >
+                        Agregar banner
+                    </Button>
+                </div>
+
+                {banners.length === 0 ? (
+                    <p className="lexone-empty-state">Sin banners publicados.</p>
+                ) : (
+                    <div className="d-flex flex-wrap" style={{ gap: 16 }}>
+                        {banners.map(b => (
+                            <div key={b.banner_id} className="my-card p-3" style={{ width: 280 }}>
+                                <img
+                                    src={b.image}
+                                    alt="banner"
+                                    style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6, marginBottom: 8 }}
+                                    onError={e => { e.target.style.display = 'none'; }}
+                                />
+                                <p className="font-sm mb-2 lexone-text-muted" style={{ wordBreak: 'break-all' }}>{b.url}</p>
+                                <div className="d-flex" style={{ gap: 8 }}>
+                                    <Button size="small" onClick={() => this.toggle_banner(b.banner_id)}>
+                                        {b.status === 1 ? 'Desactivar' : 'Activar'}
+                                    </Button>
+                                    <Button size="small" danger onClick={() => this.delete_banner(b.banner_id)}>
+                                        Eliminar
+                                    </Button>
+                                </div>
+                                {b.status === 0 && <span className="lexone-status-badge lexone-status-muted mt-2 d-inline-block">Inactivo</span>}
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     render() {
         return (
             <React.Fragment>
@@ -252,6 +371,9 @@ class AdminDashboard extends Component {
                         </TabPane>
                         <TabPane tab={i18next.t('LexOne Pricing Tab')} key="pricing">
                             {this.render_pricing_tab()}
+                        </TabPane>
+                        <TabPane tab="Banners" key="banners">
+                            {this.render_banners_tab()}
                         </TabPane>
                     </Tabs>
                 </div>

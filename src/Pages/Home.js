@@ -11,10 +11,21 @@ class Home extends Component {
         this.state = {
             home : {},
             is_loading : true,
+            banners: [],
         }
     }
     componentDidMount = () => {
         this.get_home_page_contents();
+        this.load_banners();
+    }
+
+    load_banners = () => {
+        axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/banners`)
+            .then(res => {
+                if (res.data.status_code === 200) {
+                    this.setState({ banners: res.data.banners || [] });
+                }
+            }).catch(() => {});
     }
    
     get_home_page_contents = () => {
@@ -82,7 +93,7 @@ class Home extends Component {
                         />
                     </div>
                     :
-                    is_logged_in_user ? <LexOneDashboard /> : <LexOneWelcome />
+                    is_logged_in_user ? <LexOneDashboard /> : <LexOneWelcome banners={this.state.banners} />
                 }
                 </div>
             </React.Fragment>

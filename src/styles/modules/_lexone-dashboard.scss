@@ -613,3 +613,107 @@
   border-radius: 8px;
   padding: 12px 14px;
 }
+
+// ── Calendar month grid ───────────────────────────────────────────────────────
+
+.lexone-cal-nav-btn {
+  background: none;
+  border: 1px solid #e8ebf0;
+  border-radius: 6px;
+  padding: 4px 16px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: $darkTxtClr;
+  line-height: 1.6;
+  transition: background 0.15s;
+
+  &:hover { background: #f4f5f7; }
+  &:disabled { opacity: 0.35; cursor: default; }
+}
+
+.lexone-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.lexone-cal-weekday {
+  text-align: center;
+  font-size: 0.68rem;
+  font-family: "AvertaSemiBold";
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: $lightTxtClr;
+  padding: 8px 0;
+}
+
+.lexone-cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 6px 0 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  min-height: 50px;
+  transition: background 0.15s;
+
+  &:hover { background: #f4f5f7; }
+
+  &.other-month .lexone-cal-day-num { color: #ccd0d8; }
+
+  &.today .lexone-cal-day-num {
+    background: $lexNavy;
+    color: $white;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+  }
+
+  &.selected { background: rgba(10, 33, 77, 0.07); }
+}
+
+.lexone-cal-day-num {
+  font-size: 0.82rem;
+  color: $darkTxtClr;
+  font-family: "AvertaSemiBold";
+  margin-bottom: 2px;
+}
+
+.lexone-cal-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22a045;
+  flex-shrink: 0;
+}
+
+// ── Availability page ─────────────────────────────────────────────────────────
+
+.lexone-avail-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f0f2f5;
+  flex-wrap: wrap;
+
+  &:last-child { border-bottom: none; }
+}
+
+.lexone-avail-day {
+  display: flex;
+  align-items: center;
+  min-width: 130px;
+}
+
+.lexone-avail-times {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}

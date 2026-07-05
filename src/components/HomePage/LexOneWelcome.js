@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import i18next from 'i18next';
+import HomeBanner from './HomeBanner';
 
-const LexOneWelcome = () => {
+const LexOneWelcome = ({ banners }) => {
     return (
         <div className="lexone-home">
             <section className="lexone-hero">
@@ -24,6 +25,12 @@ const LexOneWelcome = () => {
                     </a>
                 </div>
             </section>
+
+            {banners && banners.length > 0 && (
+                <section className="lexone-banner-section">
+                    <HomeBanner banners={banners.map(b => ({ item_id: b.banner_id, item_image: b.image, item_link: b.url }))} />
+                </section>
+            )}
 
             <section id="lexone-features" className="lexone-features">
                 <div className="container">
