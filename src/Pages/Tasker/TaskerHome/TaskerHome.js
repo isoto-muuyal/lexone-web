@@ -33,6 +33,7 @@ class TaskerHome extends Component {
             caseQuery: '',
             caseResults: null,
             pageOpenCases: 1,
+            profile_link_copied: false,
         };
     }
 
@@ -87,6 +88,16 @@ class TaskerHome extends Component {
                     this.setState({ appointments: res.data.appointments });
                 }
             }).catch(() => {});
+    }
+
+    copy_profile_link = () => {
+        const user_info = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
+        if (!user_info) return;
+        const url = `${window.location.origin}/lawyers/${user_info.user_id}`;
+        navigator.clipboard.writeText(url).then(() => {
+            this.setState({ profile_link_copied: true });
+            setTimeout(() => this.setState({ profile_link_copied: false }), 2000);
+        });
     }
 
     searchCases = () => {
@@ -236,6 +247,15 @@ class TaskerHome extends Component {
                         </div>
                     ) : (
                         <React.Fragment>
+                            <div className="container pt-4 d-flex justify-content-end">
+                                <button
+                                    className="lexone-cal-nav-btn font-sm"
+                                    onClick={this.copy_profile_link}
+                                    style={{ fontSize: '0.85rem', padding: '6px 18px' }}
+                                >
+                                    {this.state.profile_link_copied ? '¡Enlace copiado!' : 'Compartir mi perfil'}
+                                </button>
+                            </div>
                             <div className="lexone-dashboard-search-bar">
                                 <div className="container">
                                     <input

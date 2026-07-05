@@ -120,7 +120,8 @@ class CaseDetail extends Component {
 
     load_activities = () => {
         const { case_id } = this.props.match.params;
-        axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${case_id}/activities`, this.auth_config())
+        const tasker_id = this.get_tasker_id();
+        axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${case_id}/activities?tasker_id=${tasker_id}`, this.auth_config())
             .then((res) => {
                 if (res.data && res.data.status_code === 200) {
                     this.setState({ activities: res.data.activities });
@@ -262,6 +263,7 @@ class CaseDetail extends Component {
         params.append('description', new_activity_desc.trim());
         if (new_activity_date) params.append('date', new_activity_date);
         params.append('status', new_activity_status);
+        params.append('tasker_id', this.get_tasker_id());
 
         this.setState({ activity_saving: true });
         axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${case_id}/activities`, params, config)

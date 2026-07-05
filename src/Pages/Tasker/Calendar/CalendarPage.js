@@ -6,6 +6,8 @@ import moment from 'moment';
 import MetaDecorator from '../../../components/MetaDecorator';
 import { isMockToken, MOCK_APPOINTMENTS } from '../../../utils/mockAuth';
 
+moment.locale('en');
+
 const { Option } = Select;
 const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -125,9 +127,9 @@ class CalendarPage extends Component {
 
     format_date(dateStr) {
         if (!dateStr) return '';
-        const [y, m, d] = dateStr.split('-');
-        const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-        return `${parseInt(d)} ${months[parseInt(m) - 1]} ${y}`;
+        const m = moment(dateStr, 'YYYY-MM-DD', true);
+        if (!m.isValid()) return '';
+        return `${m.date()} ${MONTH_NAMES[m.month()]} ${m.year()}`;
     }
 
     render() {

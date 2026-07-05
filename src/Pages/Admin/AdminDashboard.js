@@ -4,6 +4,7 @@ import axios from 'axios';
 import Swal from 'sweetalert2';
 import MetaDecorator from '../../components/MetaDecorator';
 import i18next from 'i18next';
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 const { TabPane } = Tabs;
 const { Option } = Select;
@@ -30,6 +31,9 @@ class AdminDashboard extends Component {
             banner_file: null,
             banner_file_name: '',
             banner_uploading: false,
+            reports: null,
+            reports_start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            reports_end: new Date().toISOString().split('T')[0],
         };
         this.banner_input_ref = React.createRef();
     }
@@ -38,6 +42,7 @@ class AdminDashboard extends Component {
         this.load_users();
         this.load_pricing();
         this.load_banners();
+        this.load_reports();
     };
 
     auth_config = () => ({ headers: { Authorization: localStorage.getItem('access_token') } });
@@ -174,6 +179,16 @@ class AdminDashboard extends Component {
                     banners: this.state.banners.map(b => b.banner_id === banner_id ? { ...b, status: res.data.status } : b),
                 });
             }
+        });
+    };
+
+    load_reports = () => {
+        const { reports_start, reports_end } = this.state;
+        axios.get(
+            `${process.env.REACT_APP_BASE_URL}/web/api/v1/admin/reports?start=${reports_start}&end=${reports_end}`,
+            this.auth_config()
+        ).then((res) => {
+            if (res.data.status_code === 200) this.setState({ reports: res.data });
         });
     };
 
@@ -359,6 +374,99 @@ class AdminDashboard extends Component {
         );
     };
 
+    render_reports_tab = () => {
+        const { reports, reports_start, reports_end } = this.state;
+        const planData = reports ? [
+            { name: 'Trial', value: reports.by_plan.trial || 0 },
+            { name: 'Basic', value: reports.by_plan.basic || 0 },
+            { name: 'Pro', value: reports.by_plan.pro || 0 },
+        ] : [];
+        const signupData = (reports && reports.signups_by_date) || [];
+
+        return (
+            <div>
+                {/* Date range filter */}
+                <div className="my-card p-4 mb-4 d-flex align-items-center" style={{ gap: 16, flexWrap: 'wrap' }}>
+                    <div>
+                        <label className="d-block font-sm fM mb-1">Desde</label>
+                        <Input
+                            type="date"
+                            value={reports_start}
+                            onChange={e => this.setState({ reports_start: e.target.value })}
+                            style={{ width: 160 }}
+                        />
+                    </div>
+                    <div>
+                        <label className="d-block font-sm fM mb-1">Hasta</label>
+                        <Input
+                            type="date"
+                            value={reports_end}
+                            onChange={e => this.setState({ reports_end: e.target.value })}
+                            style={{ width: 160 }}
+                        />
+                    </div>
+                    <div style={{ paddingTop: 22 }}>
+                        <Button className="PrimaryBtn" onClick={this.load_reports}>Actualizar</Button>
+                    </div>
+                </div>
+
+                {reports && (
+                    <React.Fragment>
+                        {/* Totals */}
+                        <div className="d-flex mb-4" style={{ gap: 16, flexWrap: 'wrap' }}>
+                            {[
+                                { label: 'Abogados', value: reports.totals.lawyers, color: '#0A214D' },
+                                { label: 'Clientes', value: reports.totals.users, color: '#C09B4B' },
+                                { label: 'Despachos', value: reports.totals.despachos, color: '#22a045' },
+                                { label: 'Trial', value: reports.by_plan.trial || 0, color: '#888' },
+                                { label: 'Basic', value: reports.by_plan.basic || 0, color: '#1890ff' },
+                                { label: 'Pro', value: reports.by_plan.pro || 0, color: '#C09B4B' },
+                            ].map(item => (
+                                <div key={item.label} className="my-card p-3 text-center" style={{ minWidth: 120, flex: '1 1 120px' }}>
+                                    <div style={{ fontSize: '2rem', fontFamily: 'AvertaBold', color: item.color }}>{item.value}</div>
+                                    <div className="font-sm lexone-text-muted">{item.label}</div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Signups over time */}
+                        <div className="my-card p-4 mb-4">
+                            <h6 className="fM mb-3">Registros por día</h6>
+                            {signupData.length === 0 ? (
+                                <p className="lexone-empty-state">Sin registros en el período seleccionado.</p>
+                            ) : (
+                                <ResponsiveContainer width="100%" height={220}>
+                                    <LineChart data={signupData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="#f0f2f5" />
+                                        <XAxis dataKey="_id" tick={{ fontSize: 11 }} />
+                                        <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                                        <Tooltip />
+                                        <Line type="monotone" dataKey="count" stroke="#0A214D" strokeWidth={2} dot={false} name="Registros" />
+                                    </LineChart>
+                                </ResponsiveContainer>
+                            )}
+                        </div>
+
+                        {/* Plan distribution bar chart */}
+                        <div className="my-card p-4 mb-4">
+                            <h6 className="fM mb-3">Abogados por plan</h6>
+                            <ResponsiveContainer width="100%" height={180}>
+                                <BarChart data={planData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f2f5" />
+                                    <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                                    <Tooltip />
+                                    <Legend />
+                                    <Bar dataKey="value" name="Abogados" fill="#0A214D" radius={[4, 4, 0, 0]} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </React.Fragment>
+                )}
+            </div>
+        );
+    };
+
     render() {
         return (
             <React.Fragment>
@@ -374,6 +482,9 @@ class AdminDashboard extends Component {
                         </TabPane>
                         <TabPane tab="Banners" key="banners">
                             {this.render_banners_tab()}
+                        </TabPane>
+                        <TabPane tab="Reportes" key="reports">
+                            {this.render_reports_tab()}
                         </TabPane>
                     </Tabs>
                 </div>

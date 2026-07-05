@@ -128,39 +128,26 @@ class CaseList extends Component {
                                     </thead>
                                     <tbody>
                                         {cases.map(cas => (
-                                            <tr key={cas.case_id}>
+                                            <tr
+                                                key={cas.case_id}
+                                                style={{ cursor: 'pointer' }}
+                                                onClick={() => this.props.history.push(`/tasker/cases/${cas.case_id}`)}
+                                            >
                                                 <td>
-                                                    <Link
-                                                        to={`/tasker/cases/${cas.case_id}`}
-                                                        className="fM"
-                                                        style={{ color: '#0A214D' }}
-                                                    >
+                                                    <span className="fM" style={{ color: '#0A214D' }}>
                                                         {cas.reference_id}
-                                                    </Link>
+                                                    </span>
                                                 </td>
-                                                <td>
-                                                    {cas.client_id ? (
-                                                        <Link to={`/tasker/clients/${cas.client_id}`} className="defaultColor">
-                                                            {cas.client_name}
-                                                        </Link>
-                                                    ) : (cas.client_name || '—')}
-                                                </td>
+                                                <td>{cas.client_name || '—'}</td>
                                                 <td className="lexone-case-desc">
-                                                    {(cas.description || '').substring(0, 90)}…
+                                                    {(cas.description || '').substring(0, 90)}{cas.description && cas.description.length > 90 ? '…' : ''}
                                                 </td>
                                                 <td>
                                                     <span className={`lexone-status-badge ${this.statusClass(cas.status)}`}>
                                                         {this.statusLabel(cas.status)}
                                                     </span>
                                                 </td>
-                                                <td>
-                                                    <Link
-                                                        to={`/tasker/cases/${cas.case_id}`}
-                                                        className="defaultColor"
-                                                    >
-                                                        {(cas.documents || []).length} doc(s)
-                                                    </Link>
-                                                </td>
+                                                <td>{(cas.documents || []).length} doc(s)</td>
                                             </tr>
                                         ))}
                                     </tbody>

@@ -115,15 +115,15 @@ class ClientDetail extends Component {
                                 ) : (
                                     <ul className="lexone-history-list">
                                         {cases.map(cas => (
-                                            <li key={cas.case_id} className="lexone-history-item">
+                                            <li
+                                                key={cas.case_id}
+                                                className="lexone-history-item cursorPointer"
+                                                onClick={() => this.props.history.push(`/tasker/cases/${cas.case_id}`)}
+                                            >
                                                 <div className="lexone-history-details">
-                                                    <strong>
-                                                        <Link to={`/tasker/cases/${cas.case_id}`} className="defaultColor">
-                                                            {cas.reference_id}
-                                                        </Link>
-                                                    </strong>
+                                                    <strong>{cas.reference_id}</strong>
                                                     <span className="lexone-history-specialty">
-                                                        {cas.description.substring(0, 80)}…
+                                                        {(cas.description || '').substring(0, 80)}{cas.description && cas.description.length > 80 ? '…' : ''}
                                                     </span>
                                                     <span className="lexone-history-date">{cas.created_date}</span>
                                                 </div>

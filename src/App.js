@@ -64,6 +64,7 @@ import UpdatePaymentStatus from './Pages/User/Booking/UpdatePaymentStatus';
 import UpdatePayoutInfo from './Pages/Tasker/UpdatePayoutInfo';
 import Contracts from './components/AdditionalPages/Contracts';
 import FindLawyers from './Pages/User/FindLawyers';
+import LawyerPublicProfile from './Pages/Tasker/LawyerPublicProfile';
 const mapStateToProps=(props)=> {
   return {
       loginvalue : props.isLogged
@@ -180,6 +181,7 @@ class App extends Component {
                   <Route exact path="/contactus/:helps_flag" component={() => (<ContactUs user_info = {this.state.user_info ? this.state.user_info : {}} />) } />
                   <Route exact path="/contracts" component={() => (<Contracts user_info = {this.state.user_info ? this.state.user_info : {}} />) } />
                   <Route exact path="/find-lawyers" component={(props) => (<FindLawyers {...props} user_info={this.state.user_info ? this.state.user_info : {}} />) } />
+                  <Route exact path="/lawyers/:tasker_id" component={(props) => (<LawyerPublicProfile {...props} />)} />
                   <Route exact path="/privacy-policy" component={() => (<PrivacyPolicy pri_pol_name = { this.state.user_info && this.state.user_info.type === 'tasker' ? this.state.help_info && this.state.help_info.items[1].name : this.state.help_info && this.state.help_info.items[0].name } pri_pol_description = { this.state.user_info && this.state.user_info.type === 'tasker' ? this.state.help_info && this.state.help_info.items[0].description : this.state.help_info && this.state.help_info.items[1].description } />) }  />
                   <Route exact path="/terms-condition" component={() => (<TermsCondition tandc_name = { this.state.user_info && this.state.user_info.type === 'tasker' ? this.state.help_info && this.state.help_info.items[0].name : this.state.help_info && this.state.help_info.items[1].name } tandc_description = { this.state.user_info && this.state.user_info.type === 'tasker' ? this.state.help_info && this.state.help_info.items[0].description : this.state.help_info && this.state.help_info.items[1].description } />)} />
                   <Route exact path="/tasker-terms-condition" component={() => (<TaskerTermsCondition />)} />
