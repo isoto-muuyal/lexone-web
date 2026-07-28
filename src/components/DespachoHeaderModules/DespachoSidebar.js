@@ -102,6 +102,11 @@ class DespachoSidebar extends React.Component {
                                         <span className="fM">{i18next.t('Settings')}</span>
                                     </Link>
                                 </Menu.Item>
+                                <Menu.Item key="5" onClick={this.onClose}>
+                                    <Link to="/contactus/help">
+                                        <span className="fM">{i18next.t('Help')}</span>
+                                    </Link>
+                                </Menu.Item>
                             </Menu>
                         </div>
 

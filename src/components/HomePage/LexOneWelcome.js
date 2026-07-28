@@ -102,10 +102,10 @@ const LexOneWelcome = ({ banners }) => {
                 </div>
             </section>
 
-            <section id="how-it-works" className="lexone-commitment">
+            <section className="lexone-commitment">
                 <div className="lexone-commitment-overlay" />
                 <div className="container lexone-commitment-content">
-                    <h2>{i18next.t('LexOne Commitment Title')}</h2>
+                    <h2 style={{ color: '#ffffff' }}>{i18next.t('LexOne Commitment Title')}</h2>
                     <blockquote>{i18next.t('LexOne Commitment Quote')}</blockquote>
                     <div className="lexone-commitment-brand">
                         <div className="lexone-commitment-icon" aria-hidden="true">⚖</div>

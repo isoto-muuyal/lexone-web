@@ -42,7 +42,7 @@ class HowDoesWork extends Component {
     render() {
         return (
             <React.Fragment>
-                <div className="howDoesWork p-4 border mt-5">
+                <div id="how-it-works" className="howDoesWork p-4 border mt-5">
                     <div className="row">
                         <div className="col-lg-8 align-self-center">
                             <h1 className="fB resp-font24">{ this.state.general_info && this.state.general_info.youtube_title }</h1>
