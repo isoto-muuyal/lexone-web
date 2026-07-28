@@ -60,6 +60,10 @@ class CaseDetail extends Component {
             assign_selection: [],
             assign_saving: false,
             assign_msg: '',
+            status_new: null,
+            settlement_notes_new: '',
+            status_saving: false,
+            status_msg: '',
         };
         this.file_input_ref = React.createRef();
     }
@@ -160,6 +164,37 @@ class CaseDetail extends Component {
                 this.setState({ assign_msg: res.data.message });
             }
         }).catch(() => this.setState({ assign_saving: false }));
+    };
+
+    update_status = () => {
+        const { is_mock, cas, status_new, settlement_notes_new } = this.state;
+        if (!status_new) return;
+        const config = {
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Authorization: localStorage.getItem('access_token'),
+            },
+        };
+        const params = new URLSearchParams();
+        params.append('tasker_id', this.get_tasker_id());
+        params.append('status', status_new);
+        if (settlement_notes_new.trim()) params.append('settlement_notes', settlement_notes_new.trim());
+
+        if (is_mock) {
+            this.setState({ cas: { ...cas, status: status_new, settlement_notes: settlement_notes_new }, status_msg: 'Estado actualizado.', status_new: null, settlement_notes_new: '' });
+            return;
+        }
+        this.setState({ status_saving: true, status_msg: '' });
+        axios.put(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${cas.case_id}`, params, config)
+            .then((res) => {
+                this.setState({ status_saving: false });
+                if (res.data.status_code === 200) {
+                    this.setState({ cas: res.data.case, status_msg: 'Estado actualizado correctamente.', status_new: null, settlement_notes_new: '' });
+                } else {
+                    this.setState({ status_msg: res.data.message || 'Error al actualizar.' });
+                }
+            })
+            .catch(() => this.setState({ status_saving: false, status_msg: 'Error al actualizar.' }));
     };
 
     open_upload = () => {
@@ -286,7 +321,7 @@ class CaseDetail extends Component {
     }
 
     statusLabel(status) {
-        const map = { started: 'En curso', accepted: 'Aceptado', completed: 'Completado', pending: 'Pendiente' };
+        const map = { started: 'En curso', accepted: 'Aceptado', pending: 'Pendiente', settled: 'Acuerdo', completed: 'Cerrado' };
         return map[status] || status;
     }
 
@@ -294,10 +329,15 @@ class CaseDetail extends Component {
         const map = {
             started: 'lexone-status-active',
             accepted: 'lexone-status-active',
-            completed: 'lexone-status-success',
             pending: 'lexone-status-pending',
+            settled: 'lexone-status-success',
+            completed: 'lexone-status-success',
         };
         return map[status] || 'lexone-status-pending';
+    }
+
+    isClosed(status) {
+        return status === 'settled' || status === 'completed';
     }
 
     render() {
@@ -305,6 +345,7 @@ class CaseDetail extends Component {
             cas, client, documents, activities, is_mock, upload_modal, upload_type, upload_file_name,
             activity_drawer, selected_activity, activity_form, new_activity_desc, new_activity_date,
             new_activity_status, activity_saving, colleagues, assign_selection, assign_saving, assign_msg,
+            status_new, settlement_notes_new, status_saving, status_msg,
         } = this.state;
         if (!cas) return null;
 
@@ -349,7 +390,61 @@ class CaseDetail extends Component {
                                 <p className="font-sm mb-0" style={{ color: '#444', lineHeight: 1.7 }}>
                                     {cas.description}
                                 </p>
+                                {cas.settlement_notes && (
+                                    <React.Fragment>
+                                        <hr style={{ borderColor: '#eee', margin: '12px 0' }} />
+                                        <p className="font-sm fM mb-1">Notas de acuerdo / cierre:</p>
+                                        <p className="font-sm mb-0" style={{ color: '#444', lineHeight: 1.7 }}>
+                                            {cas.settlement_notes}
+                                        </p>
+                                    </React.Fragment>
+                                )}
                             </div>
+
+                            {/* Case status management panel */}
+                            {!is_mock && (
+                                <div className="my-card p-4 mb-4">
+                                    <h6 className="fM mb-3">Gestión del estado</h6>
+                                    <Select
+                                        style={{ width: '100%' }}
+                                        placeholder="Cambiar estado del caso"
+                                        value={status_new || cas.status}
+                                        onChange={val => this.setState({ status_new: val, status_msg: '' })}
+                                        getPopupContainer={trigger => trigger.parentNode}
+                                    >
+                                        <Option value="started">En curso</Option>
+                                        <Option value="accepted">Aceptado</Option>
+                                        <Option value="pending">Pendiente</Option>
+                                        <Option value="settled">Acuerdo (Settlement)</Option>
+                                        <Option value="completed">Cerrado</Option>
+                                    </Select>
+
+                                    {(status_new === 'settled' || status_new === 'completed') && (
+                                        <textarea
+                                            className="form-control font-sm mt-3"
+                                            rows={3}
+                                            placeholder="Notas de cierre o términos del acuerdo (opcional)..."
+                                            value={settlement_notes_new}
+                                            onChange={e => this.setState({ settlement_notes_new: e.target.value })}
+                                        />
+                                    )}
+
+                                    <Button
+                                        onClick={this.update_status}
+                                        className="PrimaryBtn mt-3"
+                                        loading={status_saving}
+                                        disabled={!status_new || status_new === cas.status}
+                                        block
+                                    >
+                                        Guardar estado
+                                    </Button>
+                                    {status_msg && (
+                                        <p className="font-sm mt-2 mb-0" style={{ color: status_msg.startsWith('Error') ? '#c0392b' : '#2ecc71' }}>
+                                            {status_msg}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
 
                             {is_mock && client && (
                                 <div className="my-card p-4 mb-4">
@@ -428,13 +523,24 @@ class CaseDetail extends Component {
                                     <div className="lexone-doc-list">
                                         {documents.map(doc => (
                                             <div key={doc.doc_id} className="lexone-doc-item">
-                                                <div className="lexone-doc-icon">📄</div>
+                                                <div className="lexone-doc-icon"><span role="img" aria-label="documento">📄</span></div>
                                                 <div className="lexone-doc-details">
                                                     <strong>{doc.type}</strong>
                                                     <span className="lexone-doc-filename">{doc.file_name}</span>
                                                     <span className="lexone-doc-date">{doc.date}</span>
                                                 </div>
-                                                <span className="lexone-doc-version">v{doc.version}</span>
+                                                <div className="d-flex align-items-center" style={{ gap: 8 }}>
+                                                    <span className="lexone-doc-version">v{doc.version}</span>
+                                                    <a
+                                                        href={`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${cas.case_id}/documents/${doc.doc_id}/download?tasker_id=${this.get_tasker_id()}`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="defaultColor font-sm"
+                                                        style={{ whiteSpace: 'nowrap' }}
+                                                    >
+                                                        Descargar
+                                                    </a>
+                                                </div>
                                             </div>
                                         ))}
                                     </div>
