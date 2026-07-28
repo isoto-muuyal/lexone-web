@@ -120,12 +120,13 @@ class App extends Component {
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker
           .register("/firebase-messaging-sw.js")
-          .then(function(registration) {
+          .then((registration) => {
             messaging.useServiceWorker(registration);
             messaging.requestPermission().then(()=>{
               return messaging.getToken()
             }).then(token => {
-                localStorage.setItem('device_token',token);
+                localStorage.setItem('device_token', token);
+                this.save_fcm_token_to_server(token);
             }).catch((error)=>{
                 console.log(error)
             })
@@ -135,6 +136,21 @@ class App extends Component {
           });
       }
     }
+  }
+
+  save_fcm_token_to_server = (token) => {
+    const user_info = safeParseUser();
+    if (!user_info || !user_info.user_id) return;
+    const endpoint = user_info.type === 'tasker'
+      ? `${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/fcm-token`
+      : `${process.env.REACT_APP_BASE_URL}/web/api/v1/user/fcm-token`;
+    const params = new URLSearchParams();
+    params.append('user_id', user_info.user_id);
+    params.append('device_token', token);
+    params.append('device_platform', 'web');
+    params.append('device_mode', '0');
+    axios.post(endpoint, params, { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
+      .catch(() => {});
   }
   handleAuthInvalidated = () => {
     if(this.state.user_info !== null) {
