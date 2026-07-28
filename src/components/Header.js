@@ -371,8 +371,33 @@ class Header extends React.Component {
                         }
                         </div>
 
+                        {/* Help button — visible to everyone */}
+                        <Link
+                            to="/help"
+                            title={i18next.t('Help')}
+                            style={{
+                                alignSelf: 'center',
+                                marginLeft: 12,
+                                width: 30,
+                                height: 30,
+                                borderRadius: '50%',
+                                border: '1.5px solid #C09B4B',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontWeight: 'bold',
+                                color: '#C09B4B',
+                                fontSize: '0.9rem',
+                                flexShrink: 0,
+                                textDecoration: 'none',
+                            }}
+                        >?</Link>
+
                         { !this.props.user ?
-                        <div className="align-self-center ml-auto">
+                        <div className="align-self-center ml-2 d-flex align-items-center" style={{ gap: 16 }}>
+                            <Link to="/terms-condition" className="d-none d-md-inline" style={{ color: '#555', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
+                                {i18next.t('Terms and Condition')}
+                            </Link>
                             <Link to="/login">
                                 <Button className={`PrimaryBtn lg${isHome ? ' lexone-account-btn' : ''}`}> {i18next.t('Account')} </Button>
                             </Link>

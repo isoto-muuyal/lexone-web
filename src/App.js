@@ -77,11 +77,28 @@ const mapDispatchToProps=(dispatch)=> {
   }
 }
 
+function safeParseUser() {
+  try {
+    const raw = localStorage.getItem('user');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.type) return parsed;
+    // Stored object exists but has no valid type — clear it to avoid blank screens
+    localStorage.removeItem('user');
+    localStorage.removeItem('access_token');
+    return null;
+  } catch (e) {
+    localStorage.removeItem('user');
+    localStorage.removeItem('access_token');
+    return null;
+  }
+}
+
 class App extends Component {
   constructor(props) {
     super(props);
     this.state = {
-      user_info : localStorage.getItem('user') !== null ? JSON.parse(localStorage.getItem('user')) : null,
+      user_info: safeParseUser(),
     }
     this.get_appdefault = this.get_appdefault.bind(this)
   }
@@ -91,8 +108,9 @@ class App extends Component {
     setTimeout(() => {
       this.update_device_token()
     }, 3000);
-    if(localStorage.getItem('user') !== null) {
-      this.setState({ user_info : JSON.parse(localStorage.getItem('user')) });
+    const user_info = safeParseUser();
+    if (user_info) {
+      this.setState({ user_info });
     }
   }
   update_device_token = () => {
@@ -156,7 +174,15 @@ class App extends Component {
               <div>
                 <Switch>
                   {/* these routes working with out login */}
-                  <Route exact path="/" component={(props) => this.state.user_info === null ? (<Home {...props} onAuthInvalidated={this.handleAuthInvalidated}/>) : this.state.user_info && this.state.user_info.type === 'user' ? (<Home {...props} onAuthInvalidated={this.handleAuthInvalidated}/>) : this.state.user_info.type === 'tasker' ? <Redirect to="/tasker"/> : this.state.user_info.type === 'despacho' ? <Redirect to="/despacho/dashboard"/> : null } />
+                  <Route exact path="/" component={(props) => {
+                    const u = this.state.user_info;
+                    if (!u) return <Home {...props} onAuthInvalidated={this.handleAuthInvalidated}/>;
+                    if (u.type === 'user')    return <Home {...props} onAuthInvalidated={this.handleAuthInvalidated}/>;
+                    if (u.type === 'tasker')  return <Redirect to="/tasker"/>;
+                    if (u.type === 'despacho') return <Redirect to="/despacho/dashboard"/>;
+                    if (u.type === 'admin')   return <Redirect to="/admin/dashboard"/>;
+                    return <Home {...props} onAuthInvalidated={this.handleAuthInvalidated}/>;
+                  }} />
                   <Route exact path="/user/sub-categories/:cat_id" component={(props) => this.state.user_info === null ? (<SubCategoryLists {...props}/>) : this.state.user_info && this.state.user_info.type === 'user' ? (<SubCategoryLists {...props}/>) : this.state.user_info.type === 'tasker' && <Redirect to="/tasker"/> } /> 
                   <Route exact path="/user/user-login" component={(props) => this.state.user_info === null ? (<UserLogin {...props}/>) : this.state.user_info.type === 'tasker' ? <Redirect to="/tasker"/> : <Redirect to="/"/>} />
                   <Route exact path="/user/user-signup" component={(props) => this.state.user_info === null ? (<UserSignup {...props}/>) : <Redirect to="/"/>} />
@@ -183,7 +209,8 @@ class App extends Component {
                   <Route exact path="/find-lawyers" component={(props) => (<FindLawyers {...props} user_info={this.state.user_info ? this.state.user_info : {}} />) } />
                   <Route exact path="/lawyers/:tasker_id" component={(props) => (<LawyerPublicProfile {...props} />)} />
                   <Route exact path="/privacy-policy" component={() => (<PrivacyPolicy pri_pol_name = { this.state.user_info && this.state.user_info.type === 'tasker' ? this.state.help_info && this.state.help_info.items[1].name : this.state.help_info && this.state.help_info.items[0].name } pri_pol_description = { this.state.user_info && this.state.user_info.type === 'tasker' ? this.state.help_info && this.state.help_info.items[0].description : this.state.help_info && this.state.help_info.items[1].description } />) }  />
-                  <Route exact path="/terms-condition" component={() => (<TermsCondition tandc_name = { this.state.user_info && this.state.user_info.type === 'tasker' ? this.state.help_info && this.state.help_info.items[0].name : this.state.help_info && this.state.help_info.items[1].name } tandc_description = { this.state.user_info && this.state.user_info.type === 'tasker' ? this.state.help_info && this.state.help_info.items[0].description : this.state.help_info && this.state.help_info.items[1].description } />)} />
+                  <Route exact path="/terms-condition" component={() => (<TermsCondition />)} />
+                  <Route exact path="/terms-and-conditions" component={() => (<TermsCondition />)} />
                   <Route exact path="/tasker-terms-condition" component={() => (<TaskerTermsCondition />)} />
                   {/* these routes working with user login only */}
                   <Route exact path="/user/tasker-view/:tasker_id" component={(props) => this.state.user_info && this.state.user_info.type !== undefined && this.state.user_info.type === 'user' ? (<TaskerView {...props}/>) : (<Redirect to="/user/user-login"/>)} />
