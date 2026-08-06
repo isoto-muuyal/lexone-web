@@ -39,14 +39,11 @@ class FindLawyers extends Component {
         const params = new URLSearchParams(this.props.location && this.props.location.search);
         const q = params.get('q') || '';
         if (q) {
+            const history = this.mapHistory(this.state.messages);
             this.pushMessage('user', q);
             this.setState({ loading: true });
-            this.fetchLawyers(q).then((matches) => {
-                this.pushMessage('ai', matches.length > 0 ? i18next.t('LexOne Find Lawyers Results Title') : i18next.t('LexOne Find Lawyers No Results'));
-                this.setState({ loading: false, matches });
-            }).catch(() => this.setState({ loading: false }));
-        } else {
-            this.fetchLawyers('');
+            this.sendToAgent(q, history).then(() => this.setState({ loading: false }))
+                .catch(() => this.setState({ loading: false }));
         }
     }
 
@@ -59,11 +56,20 @@ class FindLawyers extends Component {
         this.setState((prev) => ({ messages: [...prev.messages, message] }));
     }
 
-    fetchLawyers = (query) => {
-        const url = `${process.env.REACT_APP_BASE_URL}/web/api/v1/lawyers/search${query ? `?q=${encodeURIComponent(query)}` : ''}`;
-        return axios.get(url).then((res) => {
-            if (res.data.status_code === 200) {
-                return res.data.lawyers.map((l) => ({
+    // Maps our chat transcript (role: 'ai'|'user') to the {role: 'model'|'user', text}
+    // shape the agent endpoint expects, so it can keep conversational context.
+    mapHistory = (messages) => messages.map((m) => ({ role: m.role === 'ai' ? 'model' : 'user', text: m.text }));
+
+    sendToAgent = (message, history) => {
+        const url = `${process.env.REACT_APP_BASE_URL}/web/api/v1/lawyers/agent`;
+        return axios.post(url, { message, history }).then((res) => {
+            if (res.data.status_code !== 200) {
+                this.pushMessage('ai', i18next.t('LexOne Find Lawyers No Results'));
+                return;
+            }
+            this.pushMessage('ai', res.data.reply);
+            if (res.data.type === 'results') {
+                const matches = (res.data.lawyers || []).map((l) => ({
                     lawyer: {
                         id: l.user_id,
                         name: l.name,
@@ -76,8 +82,8 @@ class FindLawyers extends Component {
                     },
                     reason: l.about || '',
                 }));
+                this.setState({ matches });
             }
-            return [];
         });
     }
 
@@ -85,20 +91,15 @@ class FindLawyers extends Component {
         const query = this.state.input.trim();
         if (query === '' || this.state.loading) return;
 
+        const history = this.mapHistory(this.state.messages);
         this.pushMessage('user', query);
         this.setState({ input: '', loading: true });
 
-        this.fetchLawyers(query)
-            .then((matches) => {
-                const msg = matches.length > 0
-                    ? i18next.t('LexOne Find Lawyers Results Title')
-                    : i18next.t('LexOne Find Lawyers No Results');
-                this.pushMessage('ai', msg);
-                this.setState({ loading: false, matches });
-            })
+        this.sendToAgent(query, history)
+            .then(() => this.setState({ loading: false }))
             .catch(() => {
                 this.pushMessage('ai', i18next.t('LexOne Find Lawyers No Results'));
-                this.setState({ loading: false, matches: [] });
+                this.setState({ loading: false });
             });
     }
 
