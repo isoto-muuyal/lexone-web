@@ -339,7 +339,7 @@ class Header extends React.Component {
         const showSearch = (this.props.user && this.props.user.type === 'user') || !this.props.user;
 
         return (
-            <nav className={`topNav${isHome ? ' lexone-nav' : ''}`} id="area">
+            <nav className="topNav lexone-nav" id="area">
                 <div className="container">
                     <div className="d-flex header">
                         <div className="align-self-center">

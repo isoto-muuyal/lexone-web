@@ -383,8 +383,8 @@ class TaskerSideBar extends React.Component {
     render() {
         return (
             <React.Fragment>
-                <div className="align-self-center cursorPointer" onClick={this.showDrawer} width={55}>
-                    <img className="profile-sm imgBg" src={this.props.loginvalue && this.props.loginvalue.user_image} onError={this.service_image_err} height={40} alt="" />
+                <div className="align-self-center cursorPointer" onClick={this.showDrawer} width={55} title={i18next.t('Menu')}>
+                    <img className="profile-sm imgBg" src={(this.props.loginvalue && this.props.loginvalue.user_image) || require("../../assets/images/default_user_image_rectangle.png")} onError={this.service_image_err} height={40} alt="" />
                 </div>
 
                 <Drawer
@@ -412,7 +412,7 @@ class TaskerSideBar extends React.Component {
                                 </div>
                                 <div className="col-4 pr-0">
                                     <div className="userImageHere text-right" width={55}>
-                                        <img className="profile-sm imgBg" src={this.props.loginvalue && this.props.loginvalue.user_image} onError={this.service_image_err} height={40} alt="" />
+                                        <img className="profile-sm imgBg" src={(this.props.loginvalue && this.props.loginvalue.user_image) || require("../../assets/images/default_user_image_rectangle.png")} onError={this.service_image_err} height={40} alt="" />
                                     </div>
                                 </div>
                             </div>
