@@ -220,12 +220,13 @@ class EditProfileSettings extends Component {
                 'Content-type' : 'application/x-www-form-urlencoded'
             }
         }
-        if(user_info.name !== pre_user_info.name || user_info.mobile !== pre_user_info.mobile) {
+        if(user_info.name !== pre_user_info.name || user_info.mobile !== pre_user_info.mobile || user_info.location !== pre_user_info.location) {
             const params = new URLSearchParams()
             params.append('user_id', user_info.user_id);
             params.append('mobile', user_info.mobile);
             params.append('name', user_info.name);
-            
+            params.append('location', user_info.location || '');
+
             axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/user/profile`, 
             params,config)
                 .then(res => {
@@ -240,6 +241,7 @@ class EditProfileSettings extends Component {
                             console.log(set_user_info);
                             set_user_info.mobile = user_info.mobile;
                             set_user_info.name = user_info.name;
+                            set_user_info.location = user_info.location;
                             this.setState({ user_info : set_user_info });
                             this.props.loggedin(set_user_info);
                             localStorage.setItem('user', JSON.stringify(set_user_info));
@@ -433,11 +435,11 @@ class EditProfileSettings extends Component {
                                                 <p className="text-danger">{this.state.mobile_err}</p>
                                             </FloatingInputs>
                                         </div>
-                                        {/* <div className="col-12">
-                                            <FloatingInputs labelName="Location">
-                                                <input type="text" placeholder=" " />
+                                        <div className="col-12">
+                                            <FloatingInputs labelName={i18next.t("Location")}>
+                                                <input type="text" placeholder=" " onChange={ (e) => { let profile_info = {...this.state.set_user_info}; profile_info.location = e.target.value; this.setState({ set_user_info : profile_info }) } } value={this.state.set_user_info && this.state.set_user_info.location} maxLength="100"/>
                                             </FloatingInputs>
-                                        </div> */}
+                                        </div>
 
                                         {/* <Autosuggest
                                             suggestions={suggestions}

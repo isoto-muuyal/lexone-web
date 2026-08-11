@@ -62,7 +62,8 @@ class FindLawyers extends Component {
 
     sendToAgent = (message, history) => {
         const url = `${process.env.REACT_APP_BASE_URL}/web/api/v1/lawyers/agent`;
-        return axios.post(url, { message, history }).then((res) => {
+        const location = (this.props.user_info && this.props.user_info.location) || '';
+        return axios.post(url, { message, history, location }).then((res) => {
             if (res.data.status_code !== 200) {
                 this.pushMessage('ai', i18next.t('LexOne Find Lawyers No Results'));
                 return;
