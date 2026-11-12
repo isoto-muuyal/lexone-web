@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { Button, Tabs, Select, Input } from 'antd';
+import { Button, Tabs, Select, Input, Modal } from 'antd';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import MetaDecorator from '../../components/MetaDecorator';
@@ -34,15 +34,57 @@ class AdminDashboard extends Component {
             reports: null,
             reports_start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
             reports_end: new Date().toISOString().split('T')[0],
+            subscriptions: [],
+            sub_status_filter: '',
+            sub_plan_filter: '',
+            sub_override_modal: null,
+            sub_override_form: { plan: 'basic', status: 'active' },
         };
         this.banner_input_ref = React.createRef();
     }
 
     componentDidMount = () => {
+        if (this.admin_token_expired()) {
+            this.logout();
+            return;
+        }
+        this.auth_interceptor = axios.interceptors.response.use((res) => {
+            if (res.config && res.config.url && res.config.url.indexOf('/admin/') !== -1 && res.data && res.data.status_code === 401) {
+                this.logout();
+            }
+            return res;
+        });
         this.load_users();
         this.load_pricing();
         this.load_banners();
         this.load_reports();
+        this.load_subscriptions();
+    };
+
+    componentWillUnmount = () => {
+        if (this.auth_interceptor !== undefined) {
+            axios.interceptors.response.eject(this.auth_interceptor);
+        }
+    };
+
+    admin_token_expired = () => {
+        const token = localStorage.getItem('access_token');
+        if (!token) return true;
+        try {
+            const parts = token.split('.');
+            if (parts.length < 2) return true;
+            const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+            if (!payload.exp) return true;
+            return Date.now() / 1000 >= payload.exp;
+        } catch (e) {
+            return true;
+        }
+    };
+
+    logout = () => {
+        localStorage.removeItem('user');
+        localStorage.removeItem('access_token');
+        window.location.href = '/admin/admin-login';
     };
 
     auth_config = () => ({ headers: { Authorization: localStorage.getItem('access_token') } });
@@ -132,6 +174,16 @@ class AdminDashboard extends Component {
         params.append('trial_days', pricing.trial_days);
         params.append('basic_storage_limit_mb', pricing.basic_storage_limit_mb);
         params.append('pro_storage_limit_mb', pricing.pro_storage_limit_mb);
+        // Stripe Price IDs
+        ['stripe_basic_monthly_price_id','stripe_basic_annual_price_id','stripe_pro_monthly_price_id',
+         'stripe_pro_annual_price_id','stripe_despacho_monthly_price_id'].forEach((k) => {
+            if (pricing[k] !== undefined) params.append(k, pricing[k]);
+        });
+        // PayPal Plan IDs
+        ['paypal_basic_monthly_plan_id','paypal_pro_monthly_plan_id','paypal_despacho_monthly_plan_id',
+         'paypal_client_id','paypal_client_secret','paypal_mode'].forEach((k) => {
+            if (pricing[k] !== undefined) params.append(k, pricing[k]);
+        });
 
         axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/admin/pricing`, params, config).then((res) => {
             if (res.data.status_code === 200) {
@@ -178,6 +230,33 @@ class AdminDashboard extends Component {
                 this.setState({
                     banners: this.state.banners.map(b => b.banner_id === banner_id ? { ...b, status: res.data.status } : b),
                 });
+            }
+        });
+    };
+
+    load_subscriptions = () => {
+        const { sub_status_filter, sub_plan_filter } = this.state;
+        const q = new URLSearchParams();
+        if (sub_status_filter) q.append('status', sub_status_filter);
+        if (sub_plan_filter)   q.append('plan',   sub_plan_filter);
+        axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/admin/subscriptions?${q.toString()}`, this.auth_config()).then((res) => {
+            if (res.data.status_code === 200) this.setState({ subscriptions: res.data.subscriptions });
+        }).catch(() => {});
+    };
+
+    override_subscription = () => {
+        const { sub_override_modal, sub_override_form } = this.state;
+        if (!sub_override_modal) return;
+        const config = { headers: { ...this.auth_config().headers, 'Content-Type': 'application/json' } };
+        axios.post(
+            `${process.env.REACT_APP_BASE_URL}/web/api/v1/admin/subscriptions/${sub_override_modal}/override`,
+            sub_override_form,
+            config
+        ).then((res) => {
+            if (res.data.status_code === 200) {
+                this.setState({ sub_override_modal: null });
+                this.load_subscriptions();
+                Toast.fire({ icon: 'success', title: 'Suscripción actualizada' });
             }
         });
     };
@@ -295,6 +374,53 @@ class AdminDashboard extends Component {
                     <label className="d-block mb-1 font-sm fM">{i18next.t('LexOne Pro Storage Limit MB')}</label>
                     <Input type="number" value={pricing.pro_storage_limit_mb} onChange={(e) => this.update_pricing_field('pro_storage_limit_mb', e.target.value)} />
                 </div>
+                <h6 className="fM mt-4 mb-3">Stripe — Price IDs</h6>
+                {[
+                    ['stripe_basic_monthly_price_id',    'Basic mensual (price_...)'],
+                    ['stripe_basic_annual_price_id',     'Basic anual (price_...)'],
+                    ['stripe_pro_monthly_price_id',      'Pro mensual (price_...)'],
+                    ['stripe_pro_annual_price_id',       'Pro anual (price_...)'],
+                    ['stripe_despacho_monthly_price_id', 'Despacho mensual (price_...)'],
+                ].map(([field, label]) => (
+                    <div key={field} className="mb-3">
+                        <label className="d-block mb-1 font-sm fM">{label}</label>
+                        <Input
+                            value={pricing[field] || ''}
+                            placeholder="price_..."
+                            onChange={(e) => this.update_pricing_field(field, e.target.value)}
+                        />
+                    </div>
+                ))}
+
+                <h6 className="fM mt-4 mb-3">PayPal — Plan IDs</h6>
+                {[
+                    ['paypal_basic_monthly_plan_id',    'Basic mensual (P-...)'],
+                    ['paypal_pro_monthly_plan_id',      'Pro mensual (P-...)'],
+                    ['paypal_despacho_monthly_plan_id', 'Despacho mensual (P-...)'],
+                    ['paypal_client_id',                'PayPal Client ID'],
+                    ['paypal_client_secret',            'PayPal Client Secret'],
+                ].map(([field, label]) => (
+                    <div key={field} className="mb-3">
+                        <label className="d-block mb-1 font-sm fM">{label}</label>
+                        <Input
+                            value={pricing[field] || ''}
+                            placeholder={label}
+                            onChange={(e) => this.update_pricing_field(field, e.target.value)}
+                        />
+                    </div>
+                ))}
+                <div className="mb-4">
+                    <label className="d-block mb-1 font-sm fM">PayPal modo</label>
+                    <Select
+                        value={pricing.paypal_mode || 'sandbox'}
+                        style={{ width: '100%' }}
+                        onChange={(v) => this.update_pricing_field('paypal_mode', v)}
+                    >
+                        <Option value="sandbox">Sandbox (pruebas)</Option>
+                        <Option value="live">Live (producción)</Option>
+                    </Select>
+                </div>
+
                 <p className="text-danger">{pricing_err}</p>
                 <Button onClick={this.save_pricing} className="PrimaryBtn">{i18next.t('Save')}</Button>
             </div>
@@ -467,12 +593,128 @@ class AdminDashboard extends Component {
         );
     };
 
+    render_subscriptions_tab = () => {
+        const {
+            subscriptions, sub_status_filter, sub_plan_filter,
+            sub_override_modal, sub_override_form,
+        } = this.state;
+
+        const STATUS_CLS = {
+            trialing: 'lexone-status-active',
+            active:   'lexone-status-success',
+            past_due: 'lexone-status-pending',
+            cancelled:'lexone-status-muted',
+            expired:  'lexone-status-muted',
+        };
+
+        return (
+            <div>
+                <div className="d-flex mb-3" style={{ gap: 12, flexWrap: 'wrap' }}>
+                    <Select placeholder="Filtrar por estado" allowClear style={{ width: 180 }}
+                        value={sub_status_filter || undefined}
+                        onChange={(v) => this.setState({ sub_status_filter: v || '' }, this.load_subscriptions)}>
+                        {['trialing','active','past_due','cancelled','expired'].map(s => (
+                            <Option key={s} value={s}>{s}</Option>
+                        ))}
+                    </Select>
+                    <Select placeholder="Filtrar por plan" allowClear style={{ width: 160 }}
+                        value={sub_plan_filter || undefined}
+                        onChange={(v) => this.setState({ sub_plan_filter: v || '' }, this.load_subscriptions)}>
+                        {['basic','pro','despacho'].map(p => <Option key={p} value={p}>{p}</Option>)}
+                    </Select>
+                    <Button onClick={this.load_subscriptions}>Actualizar</Button>
+                </div>
+
+                <div className="my-card p-0 overflow-hidden">
+                    <div className="lexone-case-table-wrap">
+                        <table className="lexone-case-table">
+                            <thead>
+                                <tr>
+                                    <th>Abogado</th>
+                                    <th>Plan</th>
+                                    <th>Estado</th>
+                                    <th>Proveedor</th>
+                                    <th>Período</th>
+                                    <th>Vence</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {subscriptions.length === 0 && (
+                                    <tr><td colSpan={7} className="text-center lexone-text-muted" style={{ padding: 24 }}>Sin suscripciones</td></tr>
+                                )}
+                                {subscriptions.map((sub) => (
+                                    <tr key={sub.subscription_id}>
+                                        <td>
+                                            <div style={{ fontWeight: 600 }}>{sub.user_name || '—'}</div>
+                                            <div className="font-sm lexone-text-muted">{sub.user_email || sub.subscriber_id}</div>
+                                        </td>
+                                        <td>{sub.plan}</td>
+                                        <td>
+                                            <span className={`lexone-status-badge ${STATUS_CLS[sub.status] || ''}`}>
+                                                {sub.status}
+                                            </span>
+                                        </td>
+                                        <td>{sub.provider}</td>
+                                        <td>{sub.billing_period}</td>
+                                        <td className="font-sm">
+                                            {sub.current_period_end
+                                                ? new Date(sub.current_period_end).toLocaleDateString()
+                                                : '—'}
+                                        </td>
+                                        <td>
+                                            <Button size="small" onClick={() => this.setState({
+                                                sub_override_modal: sub.subscriber_id,
+                                                sub_override_form: { plan: sub.plan, status: sub.status },
+                                            })}>Editar</Button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <Modal
+                    title="Editar suscripción"
+                    open={!!sub_override_modal}
+                    onOk={this.override_subscription}
+                    onCancel={() => this.setState({ sub_override_modal: null })}
+                    okText="Guardar"
+                    cancelText="Cancelar"
+                >
+                    <div className="mb-3">
+                        <label className="d-block mb-1 font-sm fM">Plan</label>
+                        <Select style={{ width: '100%' }} value={sub_override_form.plan}
+                            onChange={(v) => this.setState({ sub_override_form: { ...sub_override_form, plan: v } })}>
+                            <Option value="basic">basic</Option>
+                            <Option value="pro">pro</Option>
+                            <Option value="despacho">despacho</Option>
+                        </Select>
+                    </div>
+                    <div className="mb-3">
+                        <label className="d-block mb-1 font-sm fM">Estado</label>
+                        <Select style={{ width: '100%' }} value={sub_override_form.status}
+                            onChange={(v) => this.setState({ sub_override_form: { ...sub_override_form, status: v } })}>
+                            {['trialing','active','past_due','cancelled','expired'].map(s => (
+                                <Option key={s} value={s}>{s}</Option>
+                            ))}
+                        </Select>
+                    </div>
+                </Modal>
+            </div>
+        );
+    };
+
     render() {
         return (
             <React.Fragment>
                 <MetaDecorator title="| Admin Dashboard" description="LexOne Admin Dashboard" />
                 <div className="container pt-5 pb-5">
-                    <h4 className="title fM mb-4">{i18next.t('LexOne Admin Dashboard')}</h4>
+                    <div className="d-flex justify-content-between align-items-center mb-4">
+                        <h4 className="title fM mb-0">{i18next.t('LexOne Admin Dashboard')}</h4>
+                        <Button onClick={this.logout}>{i18next.t('Logout')}</Button>
+                    </div>
                     <Tabs defaultActiveKey="users">
                         <TabPane tab={i18next.t('LexOne Users Tab')} key="users">
                             {this.render_users_tab()}
@@ -482,6 +724,9 @@ class AdminDashboard extends Component {
                         </TabPane>
                         <TabPane tab="Banners" key="banners">
                             {this.render_banners_tab()}
+                        </TabPane>
+                        <TabPane tab="Suscripciones" key="subscriptions">
+                            {this.render_subscriptions_tab()}
                         </TabPane>
                         <TabPane tab="Reportes" key="reports">
                             {this.render_reports_tab()}

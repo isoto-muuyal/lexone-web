@@ -64,8 +64,8 @@
     "Updated successfully": "Actualizado correctamente",
     "Update": "Actualizar",
     "Close": "Cerrar",
-    "Terms and Condition": "Términos y condiciones",
-    "Privacy Policy": "Política de privacidad",
+    "Terms and Condition": "Términos y Condiciones",
+    "Privacy Policy": "Política de Privacidad",
     "Message is required!": "¡El mensaje es obligatorio!",
     "EMAIL TO SUPPORT TEAM": "CORREO AL EQUIPO DE SOPORTE",
     "Your Name": "Tu nombre",
@@ -326,6 +326,7 @@
     "LexOne Dashboard Search Placeholder": "¿En qué te puedo ayudar?",
     "Tasker Case Search Placeholder": "Buscar casos abiertos por nombre, descripción o cliente...",
     "Tasker Case Search No Results": "Ningún caso abierto coincide con tu búsqueda.",
+    "Tasker Dashboard What Today": "¿Qué quieres hacer hoy?",
     "Untitled Case": "Caso sin título",
     "LexOne Dashboard Greeting": "Bienvenido de nuevo",
     "LexOne Dashboard History Title": "Abogados contactados",
@@ -400,5 +401,6 @@
     "LexOne Despacho Premium Seats": "Admin + cuentas de abogado ilimitadas",
     "LexOne Payment Subtitle": "Paga tu suscripción de forma segura con PayPal",
     "LexOne Payment Coming Soon": "Integración de pagos próximamente",
-    "No cases yet.": "Aún no hay casos."
+    "No cases yet.": "Aún no hay casos.",
+    "Contracts": "Contratos"
 }

@@ -214,6 +214,7 @@ class App extends Component {
                   <Route exact path="/despacho/dashboard" component={(props) => this.state.user_info && this.state.user_info.type === 'despacho' ? (<AssistantDashboard {...props}/>) : (<Redirect to="/despacho/despacho-login"/>)} />
                   <Route exact path="/despacho/subscription" component={(props) => this.state.user_info && this.state.user_info.type === 'despacho' ? (<DespachoSubscription {...props}/>) : (<Redirect to="/despacho/despacho-login"/>)} />
                   <Route exact path="/despacho/settings" component={(props) => this.state.user_info && this.state.user_info.type === 'despacho' ? (<DespachoSettings {...props}/>) : (<Redirect to="/despacho/despacho-login"/>)} />
+                  <Route exact path="/admin" render={() => this.state.user_info && this.state.user_info.type === 'admin' ? (<Redirect to="/admin/dashboard"/>) : (<Redirect to="/admin/admin-login"/>)} />
                   <Route exact path="/admin/admin-login" component={(props) => this.state.user_info === null ? (<AdminLogin {...props}/>) : <Redirect to="/"/>} />
                   <Route exact path="/admin/dashboard" component={(props) => this.state.user_info && this.state.user_info.type === 'admin' ? (<AdminDashboard {...props}/>) : (<Redirect to="/admin/admin-login"/>)} />
                   <Route exact path="/tasker/account-plan" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<AccountPlan {...props}/>) : (<Redirect to="/tasker/tasker-login"/>)} />

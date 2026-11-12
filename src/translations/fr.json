@@ -63,8 +63,8 @@
     "Updated successfully" : "Mise à jour réussie",
     "Update" : "Mettre à jour",
     "Close" : "Fermer",
-    "Terms and Condition" : "Conditions générales",
-    "Privacy Policy" : "Politique de confidentialité",
+    "Terms and Condition" : "Conditions Générales d'Utilisation",
+    "Privacy Policy" : "Politique de Confidentialité",
     "Message is required!" : "Le message est requis !",
     "EMAIL TO SUPPORT TEAM" : "E-MAIL POUR L'ÉQUIPE D'ASSISTANCE",
     "Your Name" : "Votre nom",
@@ -288,5 +288,9 @@
     "Payment Setting" : "Paramètres de paiement",
     "Modify your payment settings" : "Modifier vos paramètres de paiement",
     "You want to Remove this Image!" : "Vous voulez supprimer cette image !",
-    "Complete" : "achevée"
+    "Complete" : "achevée",
+    "Tasker Case Search Placeholder": "Rechercher des dossiers ouverts par nom, description ou client...",
+    "Tasker Case Search No Results": "Aucun dossier ouvert ne correspond à votre recherche.",
+    "Tasker Dashboard What Today": "Que voulez-vous faire aujourd'hui?",
+    "Contracts": "Contrats"
 }

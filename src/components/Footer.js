@@ -8,6 +8,8 @@ const { Option } = Select;
 
 function handleChange(value) {
     localStorage.setItem('lang', value);
+    i18next.changeLanguage(value);
+
     if (localStorage.getItem('user') !== null) {
         var user_info = JSON.parse(localStorage.getItem('user'));
         var type = user_info.type;
@@ -17,12 +19,7 @@ function handleChange(value) {
             params.append('user_id', user_info.user_id);
             params.append('language_type', value);
             axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/${type}/profile`, params, config)
-                .then(function(res) {
-                    if (res.status === 200 && res.data.status_code === 200) {
-                        window.location.reload();
-                    }
-                })
-                .catch(function() {
+                .finally(function() {
                     window.location.reload();
                 });
             return;
@@ -86,6 +83,11 @@ const FooterContent = (props) => {
                 <Divider />
                 <div className="bottomOf d-flex flex-wrap gap-10 align-items-center justify-content-between pb-3">
                     <span>	&#169; { props.general_info && props.general_info.copyright_text }</span>
+
+                    <div className="d-flex flex-wrap">
+                        <NavLink className="footerNavLinks txtClr mr-3" to="/terms-condition">{ i18next.t("Terms and Condition") }</NavLink>
+                        <NavLink className="footerNavLinks txtClr mr-3" to="/privacy-policy">{ i18next.t("Privacy Policy") }</NavLink>
+                    </div>
 
                     <div className="d-flex">
                         <a target="_blank" rel="noopener noreferrer" href={ props.general_info && props.general_info.fb_link }><div className="socialIcon fb" /></a>

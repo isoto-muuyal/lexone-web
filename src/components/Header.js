@@ -309,6 +309,11 @@ class Header extends React.Component {
         }
         
     }
+    adminLogout = () => {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('user');
+        window.location.href = '/admin/admin-login';
+    }
     get_appdefault = () => {
         const {pathname} = this.props.location;
         const rawUser = localStorage.getItem("user");
@@ -384,6 +389,10 @@ class Header extends React.Component {
                                 <TaskerSideBar userImage={this.props.user.user_image} userName={this.props.user.name} userInfo={this.props.user}/>
                                 : this.props.user.type === "despacho" ?
                                 <DespachoSidebar userInfo={this.props.user}/>
+                                : this.props.user.type === "admin" ?
+                                <div className="align-self-center ml-2">
+                                    <Button className="PrimaryBtn lg" onClick={this.adminLogout}>{i18next.t('Logout')}</Button>
+                                </div>
                                 : null
                             ),
                         ]

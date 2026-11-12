@@ -1,18 +1,33 @@
 import React, { Component } from 'react';
 import { Link } from 'react-router-dom';
+import axios from 'axios';
 import MetaDecorator from '../../../components/MetaDecorator';
-import { isMockToken, MOCK_CLIENTS, MOCK_CASES } from '../../../utils/mockAuth';
+import { isMockToken, MOCK_CLIENTS } from '../../../utils/mockAuth';
 
 class ClientList extends Component {
     constructor(props) {
         super(props);
-        this.state = { clients: [] };
+        this.state = { clients: [], loading: true };
     }
 
     componentDidMount() {
-        if (isMockToken(localStorage.getItem('access_token'))) {
-            this.setState({ clients: MOCK_CLIENTS });
+        const token = localStorage.getItem('access_token');
+        if (isMockToken(token)) {
+            this.setState({ clients: MOCK_CLIENTS, loading: false });
+            return;
         }
+        const user_info = JSON.parse(localStorage.getItem('user') || 'null');
+        if (!user_info) { this.setState({ loading: false }); return; }
+        axios.get(
+            `${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/clients/${user_info.user_id}`,
+            { headers: { Authorization: token } }
+        ).then(res => {
+            if (res.data.status_code === 200) {
+                this.setState({ clients: res.data.clients || [], loading: false });
+            } else {
+                this.setState({ loading: false });
+            }
+        }).catch(() => this.setState({ loading: false }));
     }
 
     getInitials(name) {
@@ -20,11 +35,11 @@ class ClientList extends Component {
     }
 
     getCaseCount(client) {
-        return MOCK_CASES.filter(c => client.case_ids.includes(c.case_id)).length;
+        return (client.case_ids || []).length;
     }
 
     render() {
-        const { clients } = this.state;
+        const { clients, loading } = this.state;
         return (
             <React.Fragment>
                 <MetaDecorator title="| Clientes" description="Lista de clientes" />
@@ -33,7 +48,7 @@ class ClientList extends Component {
                         <h4 className="title fM mb-0">Mis Clientes</h4>
                         <Link to="/tasker" className="defaultColor font-sm">← Dashboard</Link>
                     </div>
-                    {clients.length === 0 ? (
+                    {loading ? null : clients.length === 0 ? (
                         <p className="lexone-empty-state">No hay clientes registrados.</p>
                     ) : (
                         <div className="row">

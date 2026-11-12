@@ -82,7 +82,7 @@ class TaskerHome extends Component {
                 }
             }).catch(() => {});
 
-        axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/calendar/${user_id}`, authConfig)
+        axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/appointments/${user_id}`, authConfig)
             .then(res => {
                 if (res.data && res.data.appointments) {
                     this.setState({ appointments: res.data.appointments });
@@ -292,7 +292,7 @@ class TaskerHome extends Component {
 
                             <div className="container">
                                 <div className="pt-5 pb-5">
-                                    <h3 className="title fB mb-5">¿Qué quieres hacer hoy?</h3>
+                                    <h3 className="title fB mb-5">{i18next.t('Tasker Dashboard What Today')}</h3>
 
                                     <section className="mb-5">
                                         <div className="d-flex justify-content-between align-items-center mb-3">

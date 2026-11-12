@@ -73,7 +73,8 @@ class AvailabilityPage extends Component {
             this.auth_config()
         ).then(res => {
             if (res.data.status_code === 200) {
-                this.setState({ day_map: build_day_map(res.data.weekly_windows || []) });
+                const windows = (res.data.availability && res.data.availability.weekly_windows) || [];
+                this.setState({ day_map: build_day_map(windows) });
             }
         }).catch(() => {});
     }

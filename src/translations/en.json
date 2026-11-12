@@ -64,8 +64,8 @@
     "Updated successfully": "Updated successfully",
     "Update": "Update",
     "Close": "Close",
-    "Terms and Condition": "Terms and Condition",
-    "Privacy Policy": "Privacy Policy!!",
+    "Terms and Condition": "Terms and Conditions",
+    "Privacy Policy": "Privacy Policy",
     "Message is required!": "Message is required!",
     "EMAIL TO SUPPORT TEAM": "EMAIL TO SUPPORT TEAM",
     "Your Name": "Your Name",
@@ -326,6 +326,7 @@
     "LexOne Dashboard Search Placeholder": "What can I help you with?",
     "Tasker Case Search Placeholder": "Search open cases by name, description or client...",
     "Tasker Case Search No Results": "No open cases matched your search.",
+    "Tasker Dashboard What Today": "What do you want to do today?",
     "Untitled Case": "Untitled Case",
     "LexOne Dashboard Greeting": "Welcome back",
     "LexOne Dashboard History Title": "Lawyers Contacted",
@@ -400,5 +401,6 @@
     "LexOne Despacho Premium Seats": "Admin + unlimited lawyer accounts",
     "LexOne Payment Subtitle": "Securely pay your subscription with PayPal",
     "LexOne Payment Coming Soon": "Payment integration coming soon",
-    "No cases yet.": "No cases yet."
+    "No cases yet.": "No cases yet.",
+    "Contracts": "Contracts"
 }

@@ -137,7 +137,7 @@ class LawyerPublicProfile extends Component {
                                     )}
                                 </div>
                                 {profile.location && (
-                                    <p className="lexone-text-muted font-sm mb-1 mt-1">📍 {profile.location}</p>
+                                    <p className="lexone-text-muted font-sm mb-1 mt-1"><span role="img" aria-label="ubicación">📍</span> {profile.location}</p>
                                 )}
                                 {stars > 0 && (
                                     <div style={{ color: '#C09B4B', letterSpacing: 2 }}>
