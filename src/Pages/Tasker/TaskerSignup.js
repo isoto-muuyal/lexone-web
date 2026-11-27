@@ -4,11 +4,11 @@ import FloatingInputs from "../../components/FloatingLabel";
 import { RightOutlined } from '@ant-design/icons';
 import { Checkbox, Button } from 'antd';
 import axios from 'axios';
-import firebase from 'firebase';
 import MetaDecorator from '../../components/MetaDecorator';
 import Swal from 'sweetalert2';
 import Loader from "react-loader-spinner";
 import i18next from "i18next";
+import { googleSocialSignin, isSocialCancel } from '../../utils/socialAuth';
 
 const Toast = Swal.mixin({
     toast: true,
@@ -122,75 +122,21 @@ class TaskerSignup extends Component {
         }
       return new File([u8arr], filename, {type:mime});
     }
-    social_signin = (social_is) => {
-        var provider = null;
-        if(social_is === 'google') {
-            provider = new firebase.auth.GoogleAuthProvider();
+    social_signin = async () => {
+        try {
+            const result = await googleSocialSignin(axios, 'tasker', { location: this.state.location });
+            if (!result.ok) {
+                this.setState({ t_and_c_err : result.message || i18next.t('Something Went Wrong, Try Again') });
+                return;
+            }
+            this.props.history.push('/');
+            window.location.reload(false);
+        } catch (error) {
+            if (!isSocialCancel(error)) {
+                console.error('Google sign-in failed', error);
+                this.setState({ t_and_c_err : i18next.t('Something Went Wrong, Try Again') });
+            }
         }
-        else {
-            provider = new firebase.auth.FacebookAuthProvider();
-        }
-
-        var rm = this;
-        firebase.auth()
-        .signInWithPopup(provider)
-        .then((result) => {
-            var user = result.user;
-            var social_user_info = user.providerData[0];
-            let url = social_user_info.photoURL;
-            var file_obj = [];
-
-            const toDataURL = url => fetch(url)
-            .then(response => response.blob())
-            .then(blob => new Promise((resolve, reject) => {
-            const reader = new FileReader()
-            reader.onloadend = () => resolve(reader.result)
-            reader.onerror = reject
-            reader.readAsDataURL(blob)
-            }))
-            toDataURL(url)
-            .then(dataUrl => {
-                var fileData = rm.dataURLtoFile(dataUrl, "imageName.jpg");
-                file_obj.push(fileData)
-            })
-            const config = {
-                headers : {
-                    'Content-Type': 'application/x-www-form-urlencoded'
-                }
-            }
-            const params = new URLSearchParams();
-            params.append('name' , social_user_info.displayName);
-            params.append('email' , social_user_info.email);
-            params.append('login_id' , social_user_info.uid);
-            params.append('location' , rm.state.location);
-            if(social_user_info.providerId === "google.com") {
-                params.append('login_type' , 'google');
-            }
-            else {
-                params.append('login_type' , 'facebook');
-            }
-            params.append('device_token' , 'fromweb4sdf8s4fsf1s8f4d4wfw');
-            params.append('device_mode' , '0');
-            params.append('device_platform' , 'web');
-            params.append('language_type' , 'en');
-
-            axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/socialsignin`,params,config).then(res => {
-                if(res.data.status_code === 200)
-                {
-                    localStorage.setItem('user',JSON.stringify(res.data));
-                    localStorage.setItem('access_token',res.data.access_token);
-                    rm.props.history.push('/');
-                    window.location.reload(false);
-                }
-                else
-                {
-                    rm.setState({ t_and_c_err : res.data.message });
-                    rm.props.history.push('/tasker/tasker-login');
-                }
-            })
-        }).catch((error) => {
-            console.log(error);
-        });
     }
     save_tasker = () => {
         const config = {
@@ -615,7 +561,7 @@ class TaskerSignup extends Component {
                                     <p className="mb-0"> {i18next.t('Login with social')}</p>
                                     <div className="d-flex justify-content-center mt-3">
                                         <div className="socialIcon cursorPointer">
-                                            <img onClick={ (e)=> { e.stopPropagation(); this.social_signin('google'); } } src={require("../../assets/icons/social/google.png")} alt="" />
+                                            <img onClick={ (e)=> { e.stopPropagation(); this.social_signin(); } } src={require("../../assets/icons/social/google.png")} alt="" />
                                         </div>
                                     </div>
                                 </div>

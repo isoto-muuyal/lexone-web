@@ -14,5 +14,11 @@
     "Categories" : "فئات",
     "Tasker Case Search Placeholder": "ابحث في القضايا المفتوحة بالاسم أو الوصف أو العميل...",
     "Tasker Case Search No Results": "لا توجد قضايا مفتوحة تطابق بحثك.",
-    "Tasker Dashboard What Today": "ماذا تريد أن تفعل اليوم؟"
+    "Tasker Dashboard What Today": "ماذا تريد أن تفعل اليوم؟",
+    "paywall_upgrade_plan_title" : "مطلوب ترقية الخطة",
+    "paywall_upgrade_plan_message" : "تحتاج إلى اشتراك نشط للوصول إلى هذه الميزة.",
+    "paywall_view_plans" : "عرض الخطط",
+    "paywall_account_frozen_title" : "الحساب غير نشط",
+    "paywall_account_frozen_message" : "حسابك مجمد أو غير نشط. يرجى التواصل مع الدعم.",
+    "Cancel" : "إلغاء"
 }

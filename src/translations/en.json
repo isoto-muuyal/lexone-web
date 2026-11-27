@@ -381,7 +381,6 @@
     "LexOne Lawyer Added": "Lawyer added successfully",
     "Subscription": "Subscription",
     "Payments": "Payments",
-    "Dashboard": "Dashboard",
     "LexOne Trial Active": "Trial period active",
     "LexOne Trial Days Left": "days remaining",
     "LexOne Storage Used": "Storage used",
@@ -402,5 +401,10 @@
     "LexOne Payment Subtitle": "Securely pay your subscription with PayPal",
     "LexOne Payment Coming Soon": "Payment integration coming soon",
     "No cases yet.": "No cases yet.",
-    "Contracts": "Contracts"
+    "Contracts": "Contracts",
+    "paywall_upgrade_plan_title": "Plan upgrade required",
+    "paywall_upgrade_plan_message": "You need an active subscription to access this feature.",
+    "paywall_view_plans": "View plans",
+    "paywall_account_frozen_title": "Account inactive",
+    "paywall_account_frozen_message": "Your account is frozen or inactive. Please contact support."
 }

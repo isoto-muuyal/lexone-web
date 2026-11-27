@@ -8,6 +8,7 @@ import firebase from 'firebase';
 import Cookies from 'universal-cookie';
 import MetaDecorator from '../../components/MetaDecorator';
 import i18next from "i18next";
+import { googleSocialSignin, isSocialCancel } from '../../utils/socialAuth';
 import StyledFirebaseAuth from 'react-firebaseui/StyledFirebaseAuth';
 import MockLoginHint from '../../components/MockLoginHint';
 import { isMockAuthEnabled, persistMockSession, tryMockUserLogin } from '../../utils/mockAuth';
@@ -69,7 +70,7 @@ class UserLogin extends React.Component {
             signInFlow: 'popup',
             // Redirect to /signedIn after sign in is successful. Alternatively you can provide a callbacks.signInSuccess function.
             signInSuccessUrl: '/signedIn',
-            // We will display Google and Facebook as auth providers.
+            // Phone auth only (Google uses utils/socialAuth; Facebook is not supported).
             signInOptions: [
                 {
                     provider: firebase.auth.PhoneAuthProvider.PROVIDER_ID,
@@ -251,126 +252,26 @@ class UserLogin extends React.Component {
             this.state.cookies.remove('user_password');
         }
     }
-    async social_signin(social_is){
-        var provider = null;
-        if(social_is === 'google') {
-            provider = new firebase.auth.GoogleAuthProvider();
+    social_signin = async () => {
+        try {
+            const result = await googleSocialSignin(axios, 'user');
+            if (!result.ok) {
+                this.setState({ login_err : result.message || i18next.t('Something Went Wrong, Try Again') });
+                return;
+            }
+            const state = this.props.location.state;
+            if (state === undefined) {
+                this.props.history.push('/');
+            } else {
+                this.props.history.push(state && state.pre_url, state && state.allocated_services);
+            }
+            window.location.reload(false);
+        } catch (error) {
+            if (!isSocialCancel(error)) {
+                console.error('Google sign-in failed', error);
+                this.setState({ login_err : i18next.t('Something Went Wrong, Try Again') });
+            }
         }
-        else {
-            provider = new firebase.auth.FacebookAuthProvider();
-        }
-        var rm = this;
-        firebase.auth()
-        .signInWithPopup(provider)
-        .then( async (result) => {
-            /** @type {firebase.auth.OAuthCredential} */
-            // var credential = result.credential;
-
-            // This gives you a Google Access Token. You can use it to access the Google API.
-            // var token = credential.accessToken;
-            // The signed-in user info.
-            var user = result.user;
-
-            var social_user_info = user.providerData[0];
-            let url = social_user_info.photoURL;
-            var file_obj = [];
-            const toDataURL = url => fetch(url)
-            .then(response => response.blob())
-            .then(blob => new Promise((resolve, reject) => {
-            const reader = new FileReader()
-            reader.onloadend = () => resolve(reader.result)
-            reader.onerror = reject
-            reader.readAsDataURL(blob)
-            }))
-            toDataURL(url)
-            .then(dataUrl => {
-                var fileData = rm.dataURLtoFile(dataUrl, "imageName.jpg");
-                
-                file_obj.push(fileData)
-                
-            })
-
-            const config = {
-                headers : {
-                    'Content-Type': 'application/x-www-form-urlencoded'
-                }
-            }
-            var device_token = '';
-            if(localStorage.getItem('device_token') === null) {
-                if(localStorage.getItem('ip_address') !== null) {
-                    device_token = localStorage.getItem('ip_address');
-                }
-                else {
-                    device_token = Math.random();
-                }
-            }
-            else {
-                device_token = localStorage.getItem('device_token');
-            }
-            const params = new URLSearchParams();
-            params.append('name' , social_user_info.displayName);
-            params.append('email' , social_user_info.email);
-            params.append('login_id' , social_user_info.uid);
-            if(social_user_info.providerId === "google.com") {
-                params.append('login_type' , 'google');
-            }
-            else {
-                params.append('login_type' , 'facebook');
-            }
-            params.append('device_token' , device_token);
-            params.append('device_mode' , '0');
-            params.append('device_platform' , 'web');
-            params.append('language_type' , 'en');
-
-            await axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/user/socialsignin`,params,config).then(async res => {
-                if(res.data.status_code === 200)
-                {
-                    localStorage.setItem('user',JSON.stringify(res.data));
-                    localStorage.setItem('access_token',res.data.access_token);
-                    var user_id = res.data.user_id;
-                    const formData = new FormData();
-                    formData.append("image", file_obj[0]);
-                    formData.append("user_id", user_id);
-                    delete axios.defaults.headers.common["Authorization"];
-                    await axios({
-                        method: "post",
-                        url: `${process.env.REACT_APP_MEDIA_URL}/api/v1/user/profileupload`,
-                        data: formData,
-                        headers: { "Content-Type": "multipart/form-data" },
-                    })
-                    .then (res1 => {
-                        if(res1.data.status_code === 200) {
-                            localStorage.removeItem('user');
-                            res.data.user_image = res1.data.image;
-                            localStorage.setItem('user',JSON.stringify(res.data));
-                            
-                            axios.defaults.headers.common['Authorization'] = localStorage.getItem('access_token');
-                           
-                        } 
-                    })
-                    .catch ((err)=>{
-                        console.log(err)
-                    })
-                    if(this.props.location.state === undefined) {
-                        this.props.history.push('/');
-                        window.location.reload(false);
-                    }
-                    else {
-                        var re_uri = this.props.location.state && this.props.location.state.pre_url;
-                        this.props.history.push(re_uri,this.props.location.state && this.props.location.state.allocated_services);
-                        window.location.reload(false);
-                    }
-                    
-                }
-                else
-                {
-                    this.setState({login_err : res.data.message});
-                    this.props.history.push('/user/user-login');
-                }
-            })
-        }).catch((error) => {
-            console.log(error);
-        });
     }
     render() {
         return (
@@ -448,7 +349,7 @@ class UserLogin extends React.Component {
                                     <div className="d-flex justify-content-center mt-3">
                                         
                                         <div className="socialIcon cursorPointer">
-                                            <img onClick={ (e)=> { e.stopPropagation(); this.social_signin('google'); } } src={require("../../assets/icons/social/google.png")} alt="" />
+                                            <img onClick={ (e)=> { e.stopPropagation(); this.social_signin(); } } src={require("../../assets/icons/social/google.png")} alt="" />
                                         </div>
                                     </div>
                                 </div>

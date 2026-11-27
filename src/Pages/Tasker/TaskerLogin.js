@@ -8,6 +8,7 @@ import firebase from 'firebase';
 import Cookies from 'universal-cookie';
 import MetaDecorator from '../../components/MetaDecorator';
 import i18next from "i18next";
+import { googleSocialSignin, isSocialCancel } from '../../utils/socialAuth';
 import StyledFirebaseAuth from 'react-firebaseui/StyledFirebaseAuth';
 import MockLoginHint from '../../components/MockLoginHint';
 import { isMockAuthEnabled, persistMockSession, tryMockLawyerLogin } from '../../utils/mockAuth';
@@ -66,7 +67,7 @@ class TaskerLogin extends React.Component {
             signInFlow: 'popup',
             // Redirect to /signedIn after sign in is successful. Alternatively you can provide a callbacks.signInSuccess function.
             signInSuccessUrl: '/signedIn',
-            // We will display Google and Facebook as auth providers.
+            // Phone auth only (Google uses utils/socialAuth; Facebook is not supported).
             signInOptions: [
                 {
                     provider: firebase.auth.PhoneAuthProvider.PROVIDER_ID,
@@ -219,59 +220,21 @@ class TaskerLogin extends React.Component {
             this.state.cookies.remove('tasker_password');
         }
     }
-    social_signin = (social_is) => {
-        var provider = null;
-        if(social_is === 'google') {
-            provider = new firebase.auth.GoogleAuthProvider();
+    social_signin = async () => {
+        try {
+            const result = await googleSocialSignin(axios, 'tasker');
+            if (!result.ok) {
+                this.setState({ login_err : result.message || i18next.t('Something Went Wrong, Try Again') });
+                return;
+            }
+            this.props.history.push('/');
+            window.location.reload(false);
+        } catch (error) {
+            if (!isSocialCancel(error)) {
+                console.error('Google sign-in failed', error);
+                this.setState({ login_err : i18next.t('Something Went Wrong, Try Again') });
+            }
         }
-        else {
-            provider = new firebase.auth.FacebookAuthProvider();
-        }
-
-        var rm = this;
-        firebase.auth()
-        .signInWithPopup(provider)
-        .then((result) => {
-            var user = result.user;
-            var social_user_info = user.providerData[0];
-
-            const config = {
-                headers : {
-                    'Content-Type': 'application/x-www-form-urlencoded'
-                }
-            }
-            const params = new URLSearchParams();
-            params.append('name' , social_user_info.displayName);
-            params.append('email' , social_user_info.email);
-            params.append('login_id' , social_user_info.uid);
-            if(social_user_info.providerId === "google.com") {
-                params.append('login_type' , 'google');
-            }
-            else {
-                params.append('login_type' , 'facebook');
-            }
-            params.append('device_token' , 'fromweb4sdf8s4fsf1s8f4d4wfw');
-            params.append('device_mode' , '0');
-            params.append('device_platform' , 'web');
-            params.append('language_type' , 'en');
-
-            axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/socialsignin`,params,config).then(res => {
-                if(res.data.status_code === 200)
-                {
-                    localStorage.setItem('user',JSON.stringify(res.data));
-                    localStorage.setItem('access_token',res.data.access_token);
-                    rm.props.history.push('/');
-                    window.location.reload(false);
-                }
-                else
-                {
-                    rm.setState({ login_err : res.data.message });
-                    rm.props.history.push('/tasker/tasker-login');
-                }
-            })
-        }).catch((error) => {
-            console.log(error);
-        });
     }
     render() {
         return (
@@ -355,7 +318,7 @@ class TaskerLogin extends React.Component {
                                     <p className="mb-0"> {i18next.t('Login with social')}</p>
                                     <div className="d-flex justify-content-center mt-3">
                                         <div className="socialIcon cursorPointer">
-                                            <img onClick={ (e)=> { e.stopPropagation(); this.social_signin('google'); } } src={require("../../assets/icons/social/google.png")} alt="" />
+                                            <img onClick={ (e)=> { e.stopPropagation(); this.social_signin(); } } src={require("../../assets/icons/social/google.png")} alt="" />
                                         </div>
                                     </div>
                                 </div>

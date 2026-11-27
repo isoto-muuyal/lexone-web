@@ -11,8 +11,10 @@ import './i18n';
 import i18next from 'i18next';
 import Loader from'react-loader-spinner';
 import { setupMockApi } from './utils/mockApi';
+import { setupPaywallInterceptor } from './utils/paywall';
 
 setupMockApi();
+setupPaywallInterceptor(axios);
 
 const lang = localStorage.getItem('lang') || 'en';
 // if(lang === 'ar') {

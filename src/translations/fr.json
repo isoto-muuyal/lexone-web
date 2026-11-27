@@ -292,5 +292,10 @@
     "Tasker Case Search Placeholder": "Rechercher des dossiers ouverts par nom, description ou client...",
     "Tasker Case Search No Results": "Aucun dossier ouvert ne correspond à votre recherche.",
     "Tasker Dashboard What Today": "Que voulez-vous faire aujourd'hui?",
-    "Contracts": "Contrats"
+    "Contracts": "Contrats",
+    "paywall_upgrade_plan_title" : "Mise à niveau du forfait requise",
+    "paywall_upgrade_plan_message" : "Vous avez besoin d'un abonnement actif pour accéder à cette fonctionnalité.",
+    "paywall_view_plans" : "Voir les forfaits",
+    "paywall_account_frozen_title" : "Compte inactif",
+    "paywall_account_frozen_message" : "Votre compte est gelé ou inactif. Veuillez contacter le support."
 }
