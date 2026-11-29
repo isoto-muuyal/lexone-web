@@ -1,6 +1,7 @@
-jest.mock('../components/firebase', () => ({}));
-
 import { buildSocialParams, isSocialCancel } from './socialAuth';
+
+// babel-jest hoists jest.mock above the import, so firebase is never initialised.
+jest.mock('../components/firebase', () => ({}));
 
 describe('buildSocialParams', () => {
     it('sends the Google id_token and never a facebook login_type', () => {

@@ -104,11 +104,14 @@ class FindLawyers extends Component {
             });
     }
 
+    // Opens the lawyer's public profile, where the client can see availability and book.
     handleContact = (lawyer) => {
-        Toast.fire({
-            icon: 'info',
-            title: `${i18next.t('LexOne Find Lawyers Demo Notice')} (${lawyer.name})`
-        });
+        const taskerId = lawyer.user_id || lawyer.id;
+        if (!taskerId) {
+            Toast.fire({ icon: 'info', title: `${i18next.t('LexOne Find Lawyers Demo Notice')} (${lawyer.name})` });
+            return;
+        }
+        this.props.history.push(`/lawyers/${encodeURIComponent(taskerId)}`);
     }
 
     render() {
@@ -184,7 +187,7 @@ class FindLawyers extends Component {
                                                 className="lexone-btn lexone-btn-gold lexone-btn-sm"
                                                 onClick={() => this.handleContact(lawyer)}
                                             >
-                                                {i18next.t('LexOne Find Lawyers Contact')}
+                                                {i18next.t('LexOne Cal View And Book')}
                                             </button>
                                         </article>
                                     ))}

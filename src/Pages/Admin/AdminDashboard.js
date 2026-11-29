@@ -194,6 +194,7 @@ class AdminDashboard extends Component {
         const params = new URLSearchParams();
         params.append('basic_plan_price', pricing.basic_plan_price);
         params.append('pro_plan_price', pricing.pro_plan_price);
+        params.append('despacho_plan_price', pricing.despacho_plan_price || '0');
         params.append('lawyer_seat_price', pricing.lawyer_seat_price);
         params.append('trial_days', pricing.trial_days);
         params.append('basic_storage_limit_mb', pricing.basic_storage_limit_mb);
@@ -205,7 +206,7 @@ class AdminDashboard extends Component {
         });
         // PayPal Plan IDs
         ['paypal_basic_monthly_plan_id','paypal_pro_monthly_plan_id','paypal_despacho_monthly_plan_id',
-         'paypal_client_id','paypal_client_secret','paypal_mode'].forEach((k) => {
+         'paypal_webhook_id','paypal_client_id','paypal_client_secret','paypal_mode'].forEach((k) => {
             if (pricing[k] !== undefined) params.append(k, pricing[k]);
         });
 
@@ -397,6 +398,10 @@ class AdminDashboard extends Component {
                     <Input value={pricing.pro_plan_price} onChange={(e) => this.update_pricing_field('pro_plan_price', e.target.value)} />
                 </div>
                 <div className="mb-3">
+                    <label className="d-block mb-1 font-sm fM">{i18next.t('LexOne Despacho Plan Price')} ({pricing.currency_code})</label>
+                    <Input value={pricing.despacho_plan_price} onChange={(e) => this.update_pricing_field('despacho_plan_price', e.target.value)} />
+                </div>
+                <div className="mb-3">
                     <label className="d-block mb-1 font-sm fM">{i18next.t('LexOne Despacho Seat Price')}</label>
                     <Input value={pricing.lawyer_seat_price} onChange={(e) => this.update_pricing_field('lawyer_seat_price', e.target.value)} />
                 </div>
@@ -430,13 +435,16 @@ class AdminDashboard extends Component {
                     </div>
                 ))}
 
-                <h6 className="fM mt-4 mb-3">PayPal — Plan IDs</h6>
+                <h6 className="fM mt-4 mb-1">PayPal — Plan IDs</h6>
+                <p className="font-sm lexone-text-muted mb-3">
+                    {pricing.paypal_credentials_set ? i18next.t('LexOne PayPal Credentials Set') : i18next.t('LexOne PayPal Credentials Missing')}
+                </p>
                 {[
                     ['paypal_basic_monthly_plan_id',    'Basic mensual (P-...)'],
                     ['paypal_pro_monthly_plan_id',      'Pro mensual (P-...)'],
                     ['paypal_despacho_monthly_plan_id', 'Despacho mensual (P-...)'],
+                    ['paypal_webhook_id',               'PayPal Webhook ID'],
                     ['paypal_client_id',                'PayPal Client ID'],
-                    ['paypal_client_secret',            'PayPal Client Secret'],
                 ].map(([field, label]) => (
                     <div key={field} className="mb-3">
                         <label className="d-block mb-1 font-sm fM">{label}</label>
@@ -447,6 +455,15 @@ class AdminDashboard extends Component {
                         />
                     </div>
                 ))}
+                <div className="mb-3">
+                    <label className="d-block mb-1 font-sm fM">PayPal Client Secret</label>
+                    <Input.Password
+                        value={pricing.paypal_client_secret || ''}
+                        placeholder={pricing.paypal_credentials_set ? '••••••••' : 'PayPal Client Secret'}
+                        autoComplete="new-password"
+                        onChange={(e) => this.update_pricing_field('paypal_client_secret', e.target.value)}
+                    />
+                </div>
                 <div className="mb-4">
                     <label className="d-block mb-1 font-sm fM">PayPal modo</label>
                     <Select

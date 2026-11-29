@@ -5,6 +5,7 @@ import MetaDecorator from '../../../components/MetaDecorator';
 import Loader from "react-loader-spinner";
 import i18next from "i18next";
 import { isMockToken, MOCK_LAWYER_PROFILE_DETAIL, MOCK_LAWYER_DASHBOARD, MOCK_APPOINTMENTS, MOCK_CASES } from '../../../utils/mockAuth';
+import { visibleAppointments, dayKey } from '../../../utils/calendar';
 
 const PAGE_SIZE = 5;
 
@@ -114,10 +115,9 @@ class TaskerHome extends Component {
 
     renderUpcomingAppointments() {
         const { appointments } = this.state;
-        const today = new Date().toISOString().split('T')[0];
-        const upcoming = (appointments || [])
-            .filter(a => a.date >= today)
-            .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+        const today = dayKey(new Date());
+        const upcoming = visibleAppointments(appointments)
+            .filter(a => a.date >= today && a.status === 'scheduled')
             .slice(0, 5);
 
         if (upcoming.length === 0) {
@@ -132,7 +132,7 @@ class TaskerHome extends Component {
                         <div className="lexone-history-details">
                             <strong>{appt.title}</strong>
                             <span className="lexone-history-specialty">{appt.client_name}</span>
-                            <span className="lexone-history-date">{appt.date} {appt.time} · {appt.type === 'online' ? 'En línea' : 'Presencial'}</span>
+                            <span className="lexone-history-date">{appt.date} {appt.time} · {appt.type === 'online' ? i18next.t('LexOne Cal Online') : i18next.t('LexOne Cal In Person')}</span>
                         </div>
                         <span className={`lexone-status-badge ${appt.type === 'online' ? 'lexone-status-active' : 'lexone-status-pending'}`}>
                             {appt.type === 'online' ? 'Online' : 'Presencial'}

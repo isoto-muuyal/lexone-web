@@ -3,14 +3,26 @@ import { Link } from 'react-router-dom';
 import { Button, Modal, Select, Input } from 'antd';
 import axios from 'axios';
 import moment from 'moment';
+import i18next from 'i18next';
 import MetaDecorator from '../../../components/MetaDecorator';
 import { isMockToken, MOCK_APPOINTMENTS } from '../../../utils/mockAuth';
-
-moment.locale('en');
+import {
+    visibleAppointments, normalizeAppointment, rescheduleTimes, calendarMoment,
+    listAppointments, updateAppointment, cancelAppointment,
+} from '../../../utils/calendar';
 
 const { Option } = Select;
-const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+const STATUS_CLASS = {
+    scheduled: 'lexone-status-active',
+    completed: 'lexone-status-success',
+    no_show: 'lexone-status-pending',
+};
+
+function currentTaskerId() {
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    return user ? user.user_id : null;
+}
 
 class CalendarPage extends Component {
     constructor(props) {
@@ -19,6 +31,8 @@ class CalendarPage extends Component {
         this.state = {
             appointments: [],
             is_mock: false,
+            loading: true,
+            err: '',
             view_year: today.year(),
             view_month: today.month() + 1,
             selected_date: today.format('YYYY-MM-DD'),
@@ -26,6 +40,7 @@ class CalendarPage extends Component {
             modal_open: false,
             edit_mode: false,
             edit_form: {},
+            busy: false,
         };
     }
 
@@ -34,41 +49,35 @@ class CalendarPage extends Component {
     }
 
     load_appointments = () => {
-        const token = localStorage.getItem('access_token');
-        if (isMockToken(token)) {
-            this.setState({ appointments: MOCK_APPOINTMENTS, is_mock: true });
+        if (isMockToken(localStorage.getItem('access_token'))) {
+            this.setState({ appointments: MOCK_APPOINTMENTS, is_mock: true, loading: false });
             return;
         }
-        const user_info = JSON.parse(localStorage.getItem('user') || 'null');
-        if (!user_info) return;
-        axios.get(
-            `${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/appointments/${user_info.user_id}`,
-            { headers: { Authorization: token } }
-        ).then(res => {
-            if (res.data.status_code === 200) {
-                this.setState({ appointments: res.data.appointments || [] });
-            }
-        }).catch(() => {});
-    }
+        const tasker_id = currentTaskerId();
+        if (!tasker_id) return;
+        listAppointments(axios, tasker_id)
+            .then((appointments) => this.setState({ appointments, loading: false, err: '' }))
+            .catch((error) => this.setState({ loading: false, err: error.message }));
+    };
 
     prev_month = () => {
         const { view_year, view_month } = this.state;
         if (view_month === 1) this.setState({ view_year: view_year - 1, view_month: 12 });
         else this.setState({ view_month: view_month - 1 });
-    }
+    };
 
     next_month = () => {
         const { view_year, view_month } = this.state;
         if (view_month === 12) this.setState({ view_year: view_year + 1, view_month: 1 });
         else this.setState({ view_month: view_month + 1 });
-    }
+    };
 
     build_grid() {
         const { view_year, view_month } = this.state;
         const first = moment([view_year, view_month - 1, 1]);
-        const start = first.clone().startOf('week');
+        const start = first.clone().startOf('isoWeek');
         const grid = [];
-        let cur = start.clone();
+        const cur = start.clone();
         for (let week = 0; week < 6; week++) {
             const row = [];
             for (let d = 0; d < 7; d++) {
@@ -82,141 +91,283 @@ class CalendarPage extends Component {
     }
 
     open_detail = (appt) => {
-        this.setState({ selected: appt, modal_open: true, edit_mode: false, edit_form: { ...appt } });
-    }
+        this.setState({ selected: appt, modal_open: true, edit_mode: false, edit_form: { ...appt }, err: '' });
+    };
 
     close_detail = () => {
         this.setState({ modal_open: false, selected: null, edit_mode: false });
-    }
+    };
+
+    replace_appointment = (appt) => {
+        const normalized = normalizeAppointment(appt);
+        this.setState((s) => ({
+            appointments: s.appointments.map((a) => (a.appointment_id === normalized.appointment_id ? appt : a)),
+            selected: normalized.status === 'cancelled' ? null : normalized,
+            modal_open: normalized.status !== 'cancelled',
+            edit_mode: false,
+            busy: false,
+        }));
+    };
+
+    run = (promise) => {
+        this.setState({ busy: true, err: '' });
+        promise
+            .then(this.replace_appointment)
+            .catch((error) => this.setState({ busy: false, err: error.statusCode === 409 ? i18next.t('LexOne Cal Slot Taken') : error.message }));
+    };
+
+    set_status = (status) => {
+        const { selected, is_mock } = this.state;
+        if (is_mock) return this.replace_appointment({ ...selected, status });
+        this.run(updateAppointment(axios, currentTaskerId(), selected.appointment_id, { status }));
+    };
+
+    cancel_appt = () => {
+        const { selected, is_mock } = this.state;
+        Modal.confirm({
+            title: i18next.t('LexOne Cal Cancel Appointment'),
+            content: i18next.t('LexOne Cal Cancel Confirm'),
+            okText: i18next.t('LexOne Cal Cancel Appointment'),
+            okButtonProps: { danger: true },
+            cancelText: i18next.t('No'),
+            onOk: () => {
+                if (is_mock) return this.replace_appointment({ ...selected, status: 'cancelled' });
+                this.run(cancelAppointment(axios, currentTaskerId(), selected.appointment_id));
+            },
+        });
+    };
 
     save_edit = () => {
-        const { is_mock, edit_form, appointments } = this.state;
-        if (is_mock) {
-            const updated = appointments.map(a =>
-                a.appointment_id === edit_form.appointment_id ? { ...edit_form } : a
-            );
-            this.setState({ appointments: updated, selected: edit_form, edit_mode: false });
-            return;
-        }
-        const token = localStorage.getItem('access_token');
-        const config = {
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: token },
-        };
-        const params = new URLSearchParams();
-        params.append('title', edit_form.title || '');
-        params.append('date', edit_form.date || '');
-        params.append('time', edit_form.time || '');
-        params.append('type', edit_form.type || 'online');
-        if (edit_form.link) params.append('link', edit_form.link);
-        if (edit_form.location) params.append('location', edit_form.location);
-        if (edit_form.notes) params.append('notes', edit_form.notes);
+        const { is_mock, edit_form, selected } = this.state;
+        if (is_mock) return this.replace_appointment({ ...edit_form });
 
-        axios.put(
-            `${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/appointments/${edit_form.appointment_id}`,
-            params, config
-        ).then(res => {
-            if (res.data.status_code === 200) {
-                const appt = res.data.appointment || edit_form;
-                const updated = appointments.map(a =>
-                    a.appointment_id === edit_form.appointment_id ? appt : a
-                );
-                this.setState({ appointments: updated, selected: appt, edit_mode: false });
-            }
-        }).catch(() => {});
-    }
+        const fields = {
+            title: edit_form.title || '',
+            type: edit_form.type || 'online',
+            link: edit_form.link || null,
+            location: edit_form.location || null,
+            notes: edit_form.notes || '',
+        };
+        if (edit_form.date !== selected.date || edit_form.time !== selected.time) {
+            const times = rescheduleTimes(selected, edit_form.date, edit_form.time);
+            if (!times) return this.setState({ err: i18next.t('LexOne Cal Invalid Date') });
+            Object.assign(fields, times);
+        }
+        this.run(updateAppointment(axios, currentTaskerId(), selected.appointment_id, fields));
+    };
 
     format_date(dateStr) {
-        if (!dateStr) return '';
-        const m = moment(dateStr, 'YYYY-MM-DD', true);
-        if (!m.isValid()) return '';
-        return `${m.date()} ${MONTH_NAMES[m.month()]} ${m.year()}`;
+        const m = calendarMoment(dateStr, 'YYYY-MM-DD', i18next.language);
+        return m.isValid() ? m.format('dddd D MMMM YYYY') : '';
+    }
+
+    render_detail() {
+        const { selected } = this.state;
+        return (
+            <div>
+                <table className="w-100 font-sm mb-3">
+                    <tbody>
+                        <tr>
+                            <td className="pr-3 pb-2 lexone-text-muted" style={{ whiteSpace: 'nowrap', width: 110 }}>{i18next.t('LexOne Cal Date')}:</td>
+                            <td className="pb-2 fM">{this.format_date(selected.date)} — {selected.time}{selected.end_time ? `–${selected.end_time}` : ''}</td>
+                        </tr>
+                        <tr>
+                            <td className="pr-3 pb-2 lexone-text-muted">{i18next.t('LexOne Cal Status')}:</td>
+                            <td className="pb-2"><span className={`lexone-status-badge ${STATUS_CLASS[selected.status] || ''}`}>{i18next.t(`LexOne Cal Status ${selected.status}`)}</span></td>
+                        </tr>
+                        <tr>
+                            <td className="pr-3 pb-2 lexone-text-muted">{i18next.t('LexOne Cal Mode')}:</td>
+                            <td className="pb-2">{selected.type === 'online' ? i18next.t('LexOne Cal Online') : i18next.t('LexOne Cal In Person')}</td>
+                        </tr>
+                        <tr>
+                            <td className="pr-3 pb-2 lexone-text-muted">{i18next.t('LexOne Cal Client')}:</td>
+                            <td className="pb-2">
+                                {selected.client_id ? (
+                                    <Link to={`/tasker/clients/${selected.client_id}`} onClick={this.close_detail} className="defaultColor">{selected.client_name}</Link>
+                                ) : (<span>{selected.client_name}</span>)}
+                                {selected.client_phone && (
+                                    <span> · <a href={`tel:${selected.client_phone}`} className="defaultColor">{selected.client_phone}</a></span>
+                                )}
+                                {selected.client_email && (
+                                    <span> · <a href={`mailto:${selected.client_email}`} className="defaultColor">{selected.client_email}</a></span>
+                                )}
+                            </td>
+                        </tr>
+                        {selected.case_id && (
+                            <tr>
+                                <td className="pr-3 pb-2 lexone-text-muted">{i18next.t('LexOne Cal Case')}:</td>
+                                <td className="pb-2">
+                                    <Link to={`/tasker/cases/${selected.case_id}`} onClick={this.close_detail} className="defaultColor">{selected.reference_id || selected.case_id}</Link>
+                                </td>
+                            </tr>
+                        )}
+                        {selected.type === 'online' && selected.link && (
+                            <tr>
+                                <td className="pr-3 pb-2 lexone-text-muted">{i18next.t('LexOne Cal Link')}:</td>
+                                <td className="pb-2"><a href={selected.link} target="_blank" rel="noopener noreferrer" className="defaultColor">{i18next.t('LexOne Cal Join')} →</a></td>
+                            </tr>
+                        )}
+                        {selected.type === 'in-person' && selected.location && (
+                            <tr>
+                                <td className="pr-3 pb-2 lexone-text-muted">{i18next.t('LexOne Cal Place')}:</td>
+                                <td className="pb-2">{selected.location}</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+                {selected.notes && (
+                    <div className="lexone-appt-notes">
+                        <strong className="font-sm fM d-block mb-1">{i18next.t('LexOne Cal Notes')}</strong>
+                        <p className="mb-0 font-sm">{selected.notes}</p>
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    render_edit() {
+        const { edit_form } = this.state;
+        const set = (field) => (e) => this.setState({ edit_form: { ...edit_form, [field]: e.target ? e.target.value : e } });
+        return (
+            <div className="font-sm">
+                <div className="mb-3">
+                    <label className="d-block mb-1 fM">{i18next.t('LexOne Cal Title')}</label>
+                    <Input value={edit_form.title || ''} onChange={set('title')} />
+                </div>
+                <div className="d-flex mb-3" style={{ gap: 12 }}>
+                    <div className="flex-fill">
+                        <label className="d-block mb-1 fM">{i18next.t('LexOne Cal Date')}</label>
+                        <Input type="date" value={edit_form.date || ''} onChange={set('date')} />
+                    </div>
+                    <div className="flex-fill">
+                        <label className="d-block mb-1 fM">{i18next.t('LexOne Cal Time')}</label>
+                        <Input type="time" step={900} value={edit_form.time || ''} onChange={set('time')} />
+                    </div>
+                </div>
+                <div className="mb-3">
+                    <label className="d-block mb-1 fM">{i18next.t('LexOne Cal Mode')}</label>
+                    <Select style={{ width: '100%' }} value={edit_form.type} onChange={set('type')} getPopupContainer={(t) => t.parentNode}>
+                        <Option value="online">{i18next.t('LexOne Cal Online')}</Option>
+                        <Option value="in-person">{i18next.t('LexOne Cal In Person')}</Option>
+                    </Select>
+                </div>
+                {edit_form.type === 'online' && (
+                    <div className="mb-3">
+                        <label className="d-block mb-1 fM">{i18next.t('LexOne Cal Link')}</label>
+                        <Input value={edit_form.link || ''} onChange={set('link')} />
+                    </div>
+                )}
+                {edit_form.type === 'in-person' && (
+                    <div className="mb-3">
+                        <label className="d-block mb-1 fM">{i18next.t('LexOne Cal Place')}</label>
+                        <Input value={edit_form.location || ''} onChange={set('location')} />
+                    </div>
+                )}
+                <div className="mb-3">
+                    <label className="d-block mb-1 fM">{i18next.t('LexOne Cal Notes')}</label>
+                    <Input.TextArea rows={3} value={edit_form.notes || ''} onChange={set('notes')} />
+                </div>
+            </div>
+        );
+    }
+
+    render_footer() {
+        const { edit_mode, selected, busy } = this.state;
+        if (edit_mode) {
+            return (
+                <div className="d-flex justify-content-end" style={{ gap: 8 }}>
+                    <Button onClick={() => this.setState({ edit_mode: false, err: '' })}>{i18next.t('Cancel')}</Button>
+                    <Button className="PrimaryBtn" loading={busy} onClick={this.save_edit}>{i18next.t('Save')}</Button>
+                </div>
+            );
+        }
+        const scheduled = selected && selected.status === 'scheduled';
+        return (
+            <div className="d-flex justify-content-end flex-wrap" style={{ gap: 8 }}>
+                {scheduled && <Button disabled={busy} onClick={() => this.set_status('completed')}>{i18next.t('LexOne Cal Mark Done')}</Button>}
+                {scheduled && <Button disabled={busy} onClick={() => this.set_status('no_show')}>{i18next.t('LexOne Cal Mark No Show')}</Button>}
+                {!scheduled && <Button disabled={busy} onClick={() => this.set_status('scheduled')}>{i18next.t('LexOne Cal Mark Scheduled')}</Button>}
+                <Button danger disabled={busy} onClick={this.cancel_appt}>{i18next.t('LexOne Cal Cancel Appointment')}</Button>
+                <Button className="PrimaryBtn" disabled={busy} onClick={() => this.setState({ edit_mode: true, err: '' })}>{i18next.t('LexOne Cal Edit')}</Button>
+            </div>
+        );
     }
 
     render() {
-        const { appointments, view_year, view_month, selected_date, selected, modal_open, edit_mode, edit_form } = this.state;
+        const { appointments, view_year, view_month, selected_date, selected, modal_open, edit_mode, err, loading } = this.state;
+        const visible = visibleAppointments(appointments);
         const today = moment().format('YYYY-MM-DD');
-        const apptDates = new Set(appointments.map(a => a.date));
+        const apptDates = new Set(visible.map((a) => a.date));
         const grid = this.build_grid();
-        const day_appts = appointments
-            .filter(a => a.date === selected_date)
-            .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+        const day_appts = visible.filter((a) => a.date === selected_date);
+        const monthTitle = calendarMoment([view_year, view_month - 1, 1], null, i18next.language).format('MMMM YYYY');
+        const weekdays = [1, 2, 3, 4, 5, 6, 0].map((d) => calendarMoment(undefined, null, i18next.language).day(d).format('ddd'));
 
         return (
             <React.Fragment>
-                <MetaDecorator title="| Calendario" description="Mi calendario de citas" />
+                <MetaDecorator title={`| ${i18next.t('LexOne Cal My Calendar')}`} description={i18next.t('LexOne Cal My Calendar')} />
                 <div className="container pt-5 pb-5">
                     <div className="d-flex justify-content-between align-items-center mb-4" style={{ flexWrap: 'wrap', gap: 12 }}>
                         <div>
-                            <h4 className="title fM mb-1">Mi Calendario</h4>
-                            <Link to="/tasker" className="defaultColor font-sm">← Dashboard</Link>
+                            <h4 className="title fM mb-1">{i18next.t('LexOne Cal My Calendar')}</h4>
+                            <Link to="/tasker" className="defaultColor font-sm">← {i18next.t('Dashboard')}</Link>
                         </div>
                         <Link to="/tasker/availability">
-                            <Button className="PrimaryBtn">Editar Disponibilidad</Button>
+                            <Button className="PrimaryBtn">{i18next.t('LexOne Cal Edit Availability')}</Button>
                         </Link>
                     </div>
 
-                    {/* Month grid */}
+                    {err && !modal_open && <p className="text-danger">{err}</p>}
+
                     <div className="my-card p-4 mb-4">
                         <div className="d-flex justify-content-between align-items-center mb-3">
                             <button className="lexone-cal-nav-btn" onClick={this.prev_month}>‹</button>
-                            <h5 className="fM mb-0">{MONTH_NAMES[view_month - 1]} {view_year}</h5>
+                            <h5 className="fM mb-0" style={{ textTransform: 'capitalize' }}>{monthTitle}</h5>
                             <button className="lexone-cal-nav-btn" onClick={this.next_month}>›</button>
                         </div>
-
                         <div className="lexone-cal-grid">
-                            {DAY_NAMES.map(d => (
-                                <div key={d} className="lexone-cal-weekday">{d}</div>
-                            ))}
-                            {grid.map((row, ri) =>
-                                row.map((day, di) => {
-                                    const dateStr = day.format('YYYY-MM-DD');
-                                    const isThisMonth = day.month() + 1 === view_month;
-                                    const isToday = dateStr === today;
-                                    const isSelected = dateStr === selected_date;
-                                    const hasAppt = apptDates.has(dateStr);
-                                    return (
-                                        <div
-                                            key={`${ri}-${di}`}
-                                            className={[
-                                                'lexone-cal-day',
-                                                !isThisMonth ? 'other-month' : '',
-                                                isToday ? 'today' : '',
-                                                isSelected ? 'selected' : '',
-                                            ].filter(Boolean).join(' ')}
-                                            onClick={() => this.setState({ selected_date: dateStr })}
-                                        >
-                                            <span className="lexone-cal-day-num">{day.date()}</span>
-                                            {hasAppt && <span className="lexone-cal-dot" />}
-                                        </div>
-                                    );
-                                })
-                            )}
+                            {weekdays.map((d) => <div key={d} className="lexone-cal-weekday" style={{ textTransform: 'capitalize' }}>{d}</div>)}
+                            {grid.map((row, ri) => row.map((day, di) => {
+                                const dateStr = day.format('YYYY-MM-DD');
+                                return (
+                                    <div
+                                        key={`${ri}-${di}`}
+                                        className={[
+                                            'lexone-cal-day',
+                                            day.month() + 1 !== view_month ? 'other-month' : '',
+                                            dateStr === today ? 'today' : '',
+                                            dateStr === selected_date ? 'selected' : '',
+                                        ].filter(Boolean).join(' ')}
+                                        onClick={() => this.setState({ selected_date: dateStr })}
+                                    >
+                                        <span className="lexone-cal-day-num">{day.date()}</span>
+                                        {apptDates.has(dateStr) && <span className="lexone-cal-dot" />}
+                                    </div>
+                                );
+                            }))}
                         </div>
                     </div>
 
-                    {/* Selected day appointments */}
                     <div>
-                        <h6 className="fM mb-3">{this.format_date(selected_date)}</h6>
-                        {day_appts.length === 0 ? (
-                            <p className="lexone-empty-state">Sin citas para este día.</p>
+                        <h6 className="fM mb-3" style={{ textTransform: 'capitalize' }}>{this.format_date(selected_date)}</h6>
+                        {loading ? null : day_appts.length === 0 ? (
+                            <p className="lexone-empty-state">{i18next.t('LexOne Cal No Appointments Day')}</p>
                         ) : (
                             <div className="d-flex flex-column" style={{ gap: 10 }}>
-                                {day_appts.map(appt => (
-                                    <button
-                                        key={appt.appointment_id}
-                                        className="lexone-appt-card"
-                                        onClick={() => this.open_detail(appt)}
-                                    >
+                                {day_appts.map((appt) => (
+                                    <button key={appt.appointment_id} className="lexone-appt-card" onClick={() => this.open_detail(appt)}>
                                         <div className="lexone-appt-time">{appt.time}</div>
                                         <div className="lexone-appt-body">
                                             <strong>{appt.title}</strong>
                                             <span className="lexone-appt-client">{appt.client_name}</span>
-                                            {appt.reference_id && (
-                                                <span className="lexone-appt-caseid">{appt.reference_id}</span>
+                                            {appt.status !== 'scheduled' && (
+                                                <span className={`lexone-status-badge ${STATUS_CLASS[appt.status] || ''}`} style={{ fontSize: '0.7rem', alignSelf: 'flex-start' }}>
+                                                    {i18next.t(`LexOne Cal Status ${appt.status}`)}
+                                                </span>
                                             )}
                                         </div>
                                         <span className={`lexone-appt-type-badge ${appt.type === 'online' ? 'online' : 'in-person'}`}>
-                                            {appt.type === 'online' ? '🎥 En línea' : '📍 Presencial'}
+                                            {appt.type === 'online' ? i18next.t('LexOne Cal Online') : i18next.t('LexOne Cal In Person')}
                                         </span>
                                     </button>
                                 ))}
@@ -225,156 +376,16 @@ class CalendarPage extends Component {
                     </div>
                 </div>
 
-                {/* Detail / Edit modal */}
                 <Modal
                     title={selected ? selected.title : ''}
                     visible={modal_open}
                     onCancel={this.close_detail}
-                    footer={
-                        edit_mode ? (
-                            <div className="d-flex justify-content-end" style={{ gap: 8 }}>
-                                <Button onClick={() => this.setState({ edit_mode: false })}>Cancelar</Button>
-                                <Button className="PrimaryBtn" onClick={this.save_edit}>Guardar</Button>
-                            </div>
-                        ) : (
-                            <Button className="PrimaryBtn" onClick={() => this.setState({ edit_mode: true })}>
-                                Editar
-                            </Button>
-                        )
-                    }
+                    footer={selected ? this.render_footer() : null}
                     centered
-                    width={520}
+                    width={600}
                 >
-                    {selected && !edit_mode && (
-                        <div>
-                            <table className="w-100 font-sm mb-3">
-                                <tbody>
-                                    <tr>
-                                        <td className="pr-3 pb-2 lexone-text-muted" style={{ whiteSpace: 'nowrap', width: 110 }}>Fecha:</td>
-                                        <td className="pb-2 fM">{this.format_date(selected.date)} — {selected.time}</td>
-                                    </tr>
-                                    <tr>
-                                        <td className="pr-3 pb-2 lexone-text-muted">Modalidad:</td>
-                                        <td className="pb-2">{selected.type === 'online' ? '🎥 En línea' : '📍 Presencial'}</td>
-                                    </tr>
-                                    <tr>
-                                        <td className="pr-3 pb-2 lexone-text-muted">Cliente:</td>
-                                        <td className="pb-2">
-                                            {selected.client_id ? (
-                                                <Link to={`/tasker/clients/${selected.client_id}`} onClick={this.close_detail} className="defaultColor">
-                                                    {selected.client_name}
-                                                </Link>
-                                            ) : (
-                                                <span>{selected.client_name} {!selected.client_id && <em className="lexone-text-muted">(nuevo cliente)</em>}</span>
-                                            )}
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td className="pr-3 pb-2 lexone-text-muted">Caso:</td>
-                                        <td className="pb-2">
-                                            {selected.case_id ? (
-                                                <Link to={`/tasker/cases/${selected.case_id}`} onClick={this.close_detail} className="defaultColor">
-                                                    {selected.reference_id}
-                                                </Link>
-                                            ) : (
-                                                <em className="lexone-text-muted">Sin caso asignado</em>
-                                            )}
-                                        </td>
-                                    </tr>
-                                    {selected.type === 'online' && selected.link && (
-                                        <tr>
-                                            <td className="pr-3 pb-2 lexone-text-muted">Enlace:</td>
-                                            <td className="pb-2">
-                                                <a href={selected.link} target="_blank" rel="noopener noreferrer" className="defaultColor">
-                                                    Unirse a la reunión →
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    )}
-                                    {selected.type === 'in-person' && selected.location && (
-                                        <tr>
-                                            <td className="pr-3 pb-2 lexone-text-muted">Lugar:</td>
-                                            <td className="pb-2">{selected.location}</td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                            {selected.notes && (
-                                <div className="lexone-appt-notes">
-                                    <strong className="font-sm fM d-block mb-1">Notas</strong>
-                                    <p className="mb-0 font-sm">{selected.notes}</p>
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {edit_mode && (
-                        <div className="font-sm">
-                            <div className="mb-3">
-                                <label className="d-block mb-1 fM">Título</label>
-                                <Input
-                                    value={edit_form.title || ''}
-                                    onChange={e => this.setState({ edit_form: { ...edit_form, title: e.target.value } })}
-                                />
-                            </div>
-                            <div className="d-flex mb-3" style={{ gap: 12 }}>
-                                <div className="flex-fill">
-                                    <label className="d-block mb-1 fM">Fecha</label>
-                                    <Input
-                                        type="date"
-                                        value={edit_form.date || ''}
-                                        onChange={e => this.setState({ edit_form: { ...edit_form, date: e.target.value } })}
-                                    />
-                                </div>
-                                <div className="flex-fill">
-                                    <label className="d-block mb-1 fM">Hora</label>
-                                    <Input
-                                        type="time"
-                                        value={edit_form.time || ''}
-                                        onChange={e => this.setState({ edit_form: { ...edit_form, time: e.target.value } })}
-                                    />
-                                </div>
-                            </div>
-                            <div className="mb-3">
-                                <label className="d-block mb-1 fM">Modalidad</label>
-                                <Select
-                                    style={{ width: '100%' }}
-                                    value={edit_form.type}
-                                    onChange={v => this.setState({ edit_form: { ...edit_form, type: v } })}
-                                    getPopupContainer={t => t.parentNode}
-                                >
-                                    <Option value="online">En línea</Option>
-                                    <Option value="in-person">Presencial</Option>
-                                </Select>
-                            </div>
-                            {edit_form.type === 'online' && (
-                                <div className="mb-3">
-                                    <label className="d-block mb-1 fM">Enlace</label>
-                                    <Input
-                                        value={edit_form.link || ''}
-                                        onChange={e => this.setState({ edit_form: { ...edit_form, link: e.target.value } })}
-                                    />
-                                </div>
-                            )}
-                            {edit_form.type === 'in-person' && (
-                                <div className="mb-3">
-                                    <label className="d-block mb-1 fM">Lugar</label>
-                                    <Input
-                                        value={edit_form.location || ''}
-                                        onChange={e => this.setState({ edit_form: { ...edit_form, location: e.target.value } })}
-                                    />
-                                </div>
-                            )}
-                            <div className="mb-3">
-                                <label className="d-block mb-1 fM">Notas</label>
-                                <Input.TextArea
-                                    rows={3}
-                                    value={edit_form.notes || ''}
-                                    onChange={e => this.setState({ edit_form: { ...edit_form, notes: e.target.value } })}
-                                />
-                            </div>
-                        </div>
-                    )}
+                    {err && <p className="text-danger font-sm">{err}</p>}
+                    {selected && (edit_mode ? this.render_edit() : this.render_detail())}
                 </Modal>
             </React.Fragment>
         );
