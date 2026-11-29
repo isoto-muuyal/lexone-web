@@ -9,6 +9,16 @@ import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, R
 const { TabPane } = Tabs;
 const { Option } = Select;
 
+// Internal role ids stay as-is (API contract); only the visible label changes.
+const ROLE_OPTIONS = ['user', 'tasker', 'despacho', 'admin'];
+const ROLE_LABEL_KEYS = {
+    user: 'LexOne Role Client',
+    tasker: 'LexOne Role Lawyer',
+    despacho: 'LexOne Role Despacho',
+    admin: 'LexOne Role Admin',
+};
+const roleLabel = (role) => (ROLE_LABEL_KEYS[role] ? i18next.t(ROLE_LABEL_KEYS[role]) : role);
+
 const Toast = Swal.mixin({
     toast: true,
     position: 'top-end',
@@ -23,6 +33,7 @@ class AdminDashboard extends Component {
         this.state = {
             users: [],
             role_filter: '',
+            approval_filter: '',
             plan_filter: '',
             pricing: null,
             pricing_err: '',
@@ -90,10 +101,11 @@ class AdminDashboard extends Component {
     auth_config = () => ({ headers: { Authorization: localStorage.getItem('access_token') } });
 
     load_users = () => {
-        const { role_filter, plan_filter } = this.state;
+        const { role_filter, plan_filter, approval_filter } = this.state;
         const params = new URLSearchParams();
         if (role_filter) params.append('role', role_filter);
         if (plan_filter) params.append('plan', plan_filter);
+        if (approval_filter !== '') params.append('verified', approval_filter);
 
         axios.get(`${process.env.REACT_APP_BASE_URL}/web/api/v1/admin/users?${params.toString()}`, this.auth_config()).then((res) => {
             if (res.data.status_code === 200) {
@@ -134,6 +146,18 @@ class AdminDashboard extends Component {
     unfreeze_user = (user_id) => {
         axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/admin/users/${user_id}/unfreeze`, null, this.auth_config()).then(() => {
             this.load_users();
+        });
+    };
+
+    set_verified = (user_id, verified) => {
+        axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/admin/users/${user_id}/verify`, { verified }, this.auth_config()).then((res) => {
+            if (res.data && res.data.status_code !== 200) {
+                Swal.fire({ icon: 'error', title: res.data.message || i18next.t('Something Went Wrong, Try Again') });
+            }
+            this.load_users();
+        }).catch((error) => {
+            console.error('verify user failed', error);
+            Swal.fire({ icon: 'error', title: i18next.t('Something Went Wrong, Try Again') });
         });
     };
 
@@ -278,20 +302,23 @@ class AdminDashboard extends Component {
     }
 
     render_users_tab = () => {
-        const { users, role_filter, plan_filter } = this.state;
+        const { users, role_filter, plan_filter, approval_filter } = this.state;
         return (
             <div>
                 <div className="d-flex mb-3" style={{ gap: 12 }}>
                     <Select placeholder={i18next.t('LexOne Filter Role')} allowClear style={{ width: 160 }} value={role_filter || undefined} onChange={(v) => this.setState({ role_filter: v || '' }, this.load_users)}>
-                        <Option value="user">user</Option>
-                        <Option value="tasker">tasker</Option>
-                        <Option value="despacho">despacho</Option>
-                        <Option value="admin">admin</Option>
+                        {ROLE_OPTIONS.map((role) => (
+                            <Option key={role} value={role}>{roleLabel(role)}</Option>
+                        ))}
                     </Select>
                     <Select placeholder={i18next.t('LexOne Filter Plan')} allowClear style={{ width: 160 }} value={plan_filter || undefined} onChange={(v) => this.setState({ plan_filter: v || '' }, this.load_users)}>
                         <Option value="trial">trial</Option>
                         <Option value="basic">basic</Option>
                         <Option value="pro">pro</Option>
+                    </Select>
+                    <Select placeholder={i18next.t('LexOne Approval')} allowClear style={{ width: 200 }} value={approval_filter === '' ? undefined : approval_filter} onChange={(v) => this.setState({ approval_filter: v === undefined ? '' : v }, this.load_users)}>
+                        <Option value="0">{i18next.t('LexOne Pending Approval')}</Option>
+                        <Option value="1">{i18next.t('LexOne Approved')}</Option>
                     </Select>
                     <Button onClick={this.export_csv}>{i18next.t('LexOne Export CSV')}</Button>
                 </div>
@@ -303,9 +330,10 @@ class AdminDashboard extends Component {
                                 <tr>
                                     <th>{i18next.t('Name')}</th>
                                     <th>{i18next.t('Email')}</th>
-                                    <th>Role</th>
-                                    <th>Plan</th>
-                                    <th>Status</th>
+                                    <th>{i18next.t('LexOne Role')}</th>
+                                    <th>{i18next.t('LexOne Plan')}</th>
+                                    <th>{i18next.t('LexOne Status')}</th>
+                                    <th>{i18next.t('LexOne Approval')}</th>
                                     <th>{i18next.t('LexOne Actions')}</th>
                                 </tr>
                             </thead>
@@ -314,7 +342,7 @@ class AdminDashboard extends Component {
                                     <tr key={u.user_id}>
                                         <td>{u.name}</td>
                                         <td>{u.email}</td>
-                                        <td>{u.role}</td>
+                                        <td>{roleLabel(u.role)}</td>
                                         <td>
                                             {u.role === 'tasker' ? (
                                                 <Select size="small" value={u.plan} style={{ width: 100 }} onChange={(v) => this.set_plan(u.user_id, v)}>
@@ -326,7 +354,17 @@ class AdminDashboard extends Component {
                                         </td>
                                         <td>{this.statusLabel(u.status)}</td>
                                         <td>
+                                            {u.role === 'tasker' || u.role === 'despacho'
+                                                ? (u.verified === 1 ? i18next.t('LexOne Approved') : i18next.t('LexOne Pending Approval'))
+                                                : '—'}
+                                        </td>
+                                        <td>
                                             <div className="d-flex" style={{ gap: 8 }}>
+                                                {(u.role === 'tasker' || u.role === 'despacho') && (u.verified === 1 ? (
+                                                    <Button size="small" onClick={() => this.set_verified(u.user_id, 0)}>{i18next.t('LexOne Revoke Approval')}</Button>
+                                                ) : (
+                                                    <Button size="small" type="primary" onClick={() => this.set_verified(u.user_id, 1)}>{i18next.t('LexOne Approve')}</Button>
+                                                ))}
                                                 {u.status === 0 ? (
                                                     <Button size="small" onClick={() => this.unfreeze_user(u.user_id)}>{i18next.t('LexOne Unfreeze')}</Button>
                                                 ) : (
@@ -631,7 +669,7 @@ class AdminDashboard extends Component {
                             <thead>
                                 <tr>
                                     <th>Abogado</th>
-                                    <th>Plan</th>
+                                    <th>{i18next.t('LexOne Plan')}</th>
                                     <th>Estado</th>
                                     <th>Proveedor</th>
                                     <th>Período</th>
