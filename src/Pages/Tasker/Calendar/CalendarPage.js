@@ -8,7 +8,7 @@ import MetaDecorator from '../../../components/MetaDecorator';
 import { isMockToken, MOCK_APPOINTMENTS } from '../../../utils/mockAuth';
 import {
     visibleAppointments, normalizeAppointment, rescheduleTimes, calendarMoment,
-    listAppointments, updateAppointment, cancelAppointment,
+    listAppointments, updateAppointment, cancelAppointment, createCaseFromAppointment,
 } from '../../../utils/calendar';
 
 const { Option } = Select;
@@ -41,6 +41,7 @@ class CalendarPage extends Component {
             edit_mode: false,
             edit_form: {},
             busy: false,
+            case_form: null, // { reference_id, description } while "Crear caso" is open
         };
     }
 
@@ -91,7 +92,7 @@ class CalendarPage extends Component {
     }
 
     open_detail = (appt) => {
-        this.setState({ selected: appt, modal_open: true, edit_mode: false, edit_form: { ...appt }, err: '' });
+        this.setState({ selected: appt, modal_open: true, edit_mode: false, edit_form: { ...appt }, case_form: null, err: '' });
     };
 
     close_detail = () => {
@@ -155,6 +156,41 @@ class CalendarPage extends Component {
         }
         this.run(updateAppointment(axios, currentTaskerId(), selected.appointment_id, fields));
     };
+
+    open_case_form = () => {
+        const { selected } = this.state;
+        this.setState({ case_form: { reference_id: `EXP-${(selected.date || '').replace(/-/g, '')}-${(selected.client_name || '').split(' ')[0].toUpperCase()}`, description: selected.notes || '' }, err: '' });
+    };
+
+    create_case = () => {
+        const { selected, case_form } = this.state;
+        if (!case_form.reference_id.trim()) return this.setState({ err: i18next.t('LexOne Cal Case Reference Required') });
+        this.setState({ busy: true, err: '' });
+        createCaseFromAppointment(axios, currentTaskerId(), selected.appointment_id, case_form.reference_id.trim(), case_form.description)
+            .then((cas) => {
+                const linked = { ...selected, case_id: cas.case_id, reference_id: cas.reference_id };
+                this.setState((s) => ({
+                    busy: false,
+                    case_form: null,
+                    selected: linked,
+                    appointments: s.appointments.map((a) => (a.appointment_id === linked.appointment_id ? { ...a, case_id: cas.case_id, reference_id: cas.reference_id } : a)),
+                }));
+            })
+            .catch((error) => this.setState({ busy: false, err: error.message }));
+    };
+
+    render_case_form() {
+        const { case_form } = this.state;
+        return (
+            <div className="font-sm mt-3 p-3" style={{ background: '#f7f8fb', borderRadius: 8 }}>
+                <p className="mb-2 lexone-text-muted">{i18next.t('LexOne Cal Create Case Help')}</p>
+                <label className="d-block mb-1 fM">{i18next.t('LexOne Cal Case Reference')}</label>
+                <Input className="mb-2" value={case_form.reference_id} onChange={(e) => this.setState({ case_form: { ...case_form, reference_id: e.target.value } })} />
+                <label className="d-block mb-1 fM">{i18next.t('LexOne Cal Case Description')}</label>
+                <Input.TextArea rows={3} value={case_form.description} onChange={(e) => this.setState({ case_form: { ...case_form, description: e.target.value } })} />
+            </div>
+        );
+    }
 
     format_date(dateStr) {
         const m = calendarMoment(dateStr, 'YYYY-MM-DD', i18next.language);
@@ -272,7 +308,15 @@ class CalendarPage extends Component {
     }
 
     render_footer() {
-        const { edit_mode, selected, busy } = this.state;
+        const { edit_mode, selected, busy, case_form } = this.state;
+        if (case_form) {
+            return (
+                <div className="d-flex justify-content-end" style={{ gap: 8 }}>
+                    <Button onClick={() => this.setState({ case_form: null, err: '' })}>{i18next.t('Cancel')}</Button>
+                    <Button className="PrimaryBtn" loading={busy} onClick={this.create_case}>{i18next.t('LexOne Cal Create Case')}</Button>
+                </div>
+            );
+        }
         if (edit_mode) {
             return (
                 <div className="d-flex justify-content-end" style={{ gap: 8 }}>
@@ -287,6 +331,9 @@ class CalendarPage extends Component {
                 {scheduled && <Button disabled={busy} onClick={() => this.set_status('completed')}>{i18next.t('LexOne Cal Mark Done')}</Button>}
                 {scheduled && <Button disabled={busy} onClick={() => this.set_status('no_show')}>{i18next.t('LexOne Cal Mark No Show')}</Button>}
                 {!scheduled && <Button disabled={busy} onClick={() => this.set_status('scheduled')}>{i18next.t('LexOne Cal Mark Scheduled')}</Button>}
+                {selected && selected.client_id && !selected.case_id && (
+                    <Button disabled={busy} onClick={this.open_case_form}>{i18next.t('LexOne Cal Create Case')}</Button>
+                )}
                 <Button danger disabled={busy} onClick={this.cancel_appt}>{i18next.t('LexOne Cal Cancel Appointment')}</Button>
                 <Button className="PrimaryBtn" disabled={busy} onClick={() => this.setState({ edit_mode: true, err: '' })}>{i18next.t('LexOne Cal Edit')}</Button>
             </div>
@@ -386,6 +433,7 @@ class CalendarPage extends Component {
                 >
                     {err && <p className="text-danger font-sm">{err}</p>}
                     {selected && (edit_mode ? this.render_edit() : this.render_detail())}
+                    {selected && this.state.case_form && this.render_case_form()}
                 </Modal>
             </React.Fragment>
         );

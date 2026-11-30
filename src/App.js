@@ -65,6 +65,8 @@ import UpdatePaymentStatus from './Pages/User/Booking/UpdatePaymentStatus';
 import UpdatePayoutInfo from './Pages/Tasker/UpdatePayoutInfo';
 import Contracts from './components/AdditionalPages/Contracts';
 import FindLawyers from './Pages/User/FindLawyers';
+import MyAppointments from './Pages/User/ClientPortal/MyAppointments';
+import MyCases from './Pages/User/ClientPortal/MyCases';
 import LawyerPublicProfile from './Pages/Tasker/LawyerPublicProfile';
 const mapStateToProps=(props)=> {
   return {
@@ -236,6 +238,9 @@ class App extends Component {
                   <Route exact path="/user/booking" component={(props) => this.state.user_info && this.state.user_info.type !== undefined && this.state.user_info.type === 'user' ? (<Booking {...props}/>) : (<Redirect to="/user/user-login"/>)} />
                   <Route exact path="/user/updatepaymentstatus/:payment_type/:booking_id/:session_id" component={(props) => this.state.user_info && this.state.user_info.type !== undefined && this.state.user_info.type === 'user' ? (<UpdatePaymentStatus {...props}/>) : (<Redirect to="/user/user-login"/>)} />
                   {/* <Route exact path="/user/updatepaymentstatus/:payment_type/:booking_id/:session_id" component={UpdatePaymentStatus} /> */}
+                  <Route exact path="/user/appointments" component={(props) => this.state.user_info && this.state.user_info.type === 'user' ? (<MyAppointments {...props}/>) : (<Redirect to="/user/user-login"/>)} />
+                  <Route exact path="/user/cases" component={(props) => this.state.user_info && this.state.user_info.type === 'user' ? (<MyCases {...props}/>) : (<Redirect to="/user/user-login"/>)} />
+                  <Route exact path="/user/cases/:case_id" component={(props) => this.state.user_info && this.state.user_info.type === 'user' ? (<MyCases {...props}/>) : (<Redirect to="/user/user-login"/>)} />
                   <Route exact path="/user/my-booking" component={ (props) => this.state.user_info && this.state.user_info.type !== undefined && this.state.user_info.type === 'user' ? (<UserMyBooking {...props}/>) : (<Redirect to="/user/user-login"/>) } />
                   <Route exact path="/user/my-booking/detail" component={(props) => this.state.user_info && this.state.user_info.type !== undefined && this.state.user_info.type === 'user' ? (<MyBookingDetail {...props}/>) : (<Redirect to="/user/user-login"/>)} />
                   <Route exact path="/user/my-booking/tracker" component={(props) => this.state.user_info && this.state.user_info.type !== undefined && this.state.user_info.type === 'user' ? (<MyBookingTracker {...props}/>) : (<Redirect to="/user/user-login"/>)} />

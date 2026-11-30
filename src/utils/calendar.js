@@ -164,6 +164,17 @@ export async function cancelAppointment(axios, taskerId, appointmentId) {
     return unwrap(res, 'Unable to cancel appointment').appointment;
 }
 
+/** Opens a case for the client who booked this appointment; the client then sees it in "Mis casos". */
+export async function createCaseFromAppointment(axios, taskerId, appointmentId, referenceId, description) {
+    const res = await axios.post(`${API()}/tasker/cases`, {
+        tasker_id: taskerId,
+        appointment_id: appointmentId,
+        reference_id: referenceId,
+        description: description || '',
+    }, authConfig(true));
+    return unwrap(res, 'Unable to create case').case;
+}
+
 // ---- API (client side) ----
 
 export async function availableSlots(axios, taskerId, from, to) {

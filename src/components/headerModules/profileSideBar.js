@@ -357,6 +357,16 @@ class ProfileSideBar extends React.Component {
                                     <Menu.Item key="2" onClick={this.showAcSettingDrawer}>
                                         <span className="fM">{i18next.t("My Account")}</span>
                                     </Menu.Item>
+                                    <Menu.Item key="appointments" onClick={this.onClose}>
+                                        <Link to="/user/appointments">
+                                            <span className="fM">{i18next.t("LexOne Client My Appointments")}</span>
+                                        </Link>
+                                    </Menu.Item>
+                                    <Menu.Item key="cases" onClick={this.onClose}>
+                                        <Link to="/user/cases">
+                                            <span className="fM">{i18next.t("LexOne Client My Cases")}</span>
+                                        </Link>
+                                    </Menu.Item>
                                     <Menu.Item key="4" onClick={this.onClose}>
                                         <Link to="/user/my-needs">
                                             <span className="fM">{i18next.t("My Jobs")}</span>
