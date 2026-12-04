@@ -7,6 +7,7 @@ import axios from 'axios';
 import Swal from 'sweetalert2';
 import MetaDecorator from '../../components/MetaDecorator';
 import i18next from 'i18next';
+import CedulaVerification, { cedulaErrorText } from '../../components/Cedula/CedulaVerification';
 
 const validEmailRegex = RegExp(/^[a-zA-Z0-9.!#$%&’*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$/i);
 
@@ -30,6 +31,17 @@ class DespachoSignup extends Component {
             c_pin_err: '',
             address_err: '',
             office_address_err: '',
+            // first lawyer of the office: every office starts with one verified cédula
+            lawyer_name: '',
+            lawyer_email: '',
+            lawyer_pin: '',
+            c_lawyer_pin: '',
+            lawyer_name_err: '',
+            lawyer_email_err: '',
+            lawyer_pin_err: '',
+            c_lawyer_pin_err: '',
+            cedula_token: null,
+            cedula_name: '',
             submit_err: '',
         };
     }
@@ -46,6 +58,10 @@ class DespachoSignup extends Component {
         params.append('address', this.state.address);
         params.append('office_address', this.state.office_address);
         params.append('device_platform', 'web');
+        params.append('lawyer_name', this.state.lawyer_name.trim());
+        params.append('lawyer_email', this.state.lawyer_email.trim());
+        params.append('lawyer_pin', this.state.lawyer_pin);
+        params.append('cedula_token', this.state.cedula_token);
 
         axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/despacho/signup`, params, config).then((res) => {
             if (res.data.status_code === 200) {
@@ -55,9 +71,13 @@ class DespachoSignup extends Component {
                     this.props.history.push('/despacho/dashboard');
                     window.location.reload(false);
                 });
+            } else if (res.data.error_code && res.data.error_code.indexOf('CEDULA') === 0) {
+                this.setState({ submit_err: cedulaErrorText(res.data), cedula_token: null });
             } else {
                 this.setState({ submit_err: res.data.message });
             }
+        }).catch(() => {
+            this.setState({ submit_err: i18next.t('Something went wrong') });
         });
     };
 
@@ -124,6 +144,44 @@ class DespachoSignup extends Component {
             this.setState({ office_address_err: '' });
         }
 
+        if (this.state.lawyer_name.trim().length < 3) {
+            this.setState({ lawyer_name_err: i18next.t('Name is required!') });
+            err++;
+        } else {
+            this.setState({ lawyer_name_err: '' });
+        }
+
+        if (!validEmailRegex.test(this.state.lawyer_email.trim())) {
+            this.setState({ lawyer_email_err: i18next.t('Email is Invalid') });
+            err++;
+        } else if (this.state.lawyer_email.trim().toLowerCase() === this.state.contact_email.trim().toLowerCase()) {
+            this.setState({ lawyer_email_err: i18next.t('LexOne Lawyer Email Different') });
+            err++;
+        } else {
+            this.setState({ lawyer_email_err: '' });
+        }
+
+        if (!/^\d{4}$/.test(this.state.lawyer_pin)) {
+            this.setState({ lawyer_pin_err: i18next.t('LexOne Pin Must Be 4 Digits') });
+            err++;
+        } else {
+            this.setState({ lawyer_pin_err: '' });
+        }
+
+        if (this.state.c_lawyer_pin !== this.state.lawyer_pin) {
+            this.setState({ c_lawyer_pin_err: i18next.t('LexOne Pin Mismatch') });
+            err++;
+        } else {
+            this.setState({ c_lawyer_pin_err: '' });
+        }
+
+        if (!this.state.cedula_token || this.state.cedula_name !== this.state.lawyer_name.trim()) {
+            this.setState({ submit_err: i18next.t('LexOne Cedula Required') });
+            err++;
+        } else {
+            this.setState({ submit_err: '' });
+        }
+
         if (err === 0) {
             this.save_despacho();
         }
@@ -185,6 +243,36 @@ class DespachoSignup extends Component {
                                         <input type="text" placeholder=" " onChange={(e) => this.setState({ office_address: e.target.value })} value={this.state.office_address} maxLength="150" />
                                         <p className="text-danger">{this.state.office_address_err}</p>
                                     </FloatingInputs>
+
+                                    <h6 className="fB mt-4 mb-1">{i18next.t('LexOne First Lawyer Title')}</h6>
+                                    <p className="font-sm txtClr mb-2">{i18next.t('LexOne First Lawyer Hint')}</p>
+
+                                    <FloatingInputs labelName={i18next.t('LexOne Lawyer Full Name')}>
+                                        <input type="text" placeholder=" " onChange={(e) => { const lawyer_name = e.target.value; this.setState(lawyer_name.trim() === this.state.cedula_name ? { lawyer_name } : { lawyer_name, cedula_token: null }); }} value={this.state.lawyer_name} maxLength="50" />
+                                        <p className="text-danger">{this.state.lawyer_name_err}</p>
+                                    </FloatingInputs>
+
+                                    <FloatingInputs labelName={i18next.t('LexOne Lawyer Email')}>
+                                        <input type="email" placeholder=" " onChange={(e) => this.setState({ lawyer_email: e.target.value })} value={this.state.lawyer_email} maxLength="100" />
+                                        <p className="text-danger">{this.state.lawyer_email_err}</p>
+                                    </FloatingInputs>
+
+                                    <FloatingInputs labelName={i18next.t('LexOne Lawyer Pin')}>
+                                        <input type="password" inputMode="numeric" maxLength="4" placeholder=" " onChange={(e) => this.setState({ lawyer_pin: e.target.value.replace(/\D/g, '') })} value={this.state.lawyer_pin} />
+                                        <p className="text-danger">{this.state.lawyer_pin_err}</p>
+                                    </FloatingInputs>
+
+                                    <FloatingInputs labelName={i18next.t('LexOne Confirm Pin')}>
+                                        <input type="password" inputMode="numeric" maxLength="4" placeholder=" " onChange={(e) => this.setState({ c_lawyer_pin: e.target.value.replace(/\D/g, '') })} value={this.state.c_lawyer_pin} />
+                                        <p className="text-danger">{this.state.c_lawyer_pin_err}</p>
+                                    </FloatingInputs>
+
+                                    <CedulaVerification
+                                        name={this.state.lawyer_name}
+                                        token={this.state.cedula_token}
+                                        onVerified={(token) => this.setState({ cedula_token: token, cedula_name: this.state.lawyer_name.trim(), submit_err: '' })}
+                                        onReset={() => this.setState({ cedula_token: null })}
+                                    />
 
                                     <p className="text-center text-danger">{this.state.submit_err}</p>
                                     <Button onClick={this.submit} size="large" className="PrimaryBtn lg fM my-4" block>{i18next.t('Signup')}</Button>

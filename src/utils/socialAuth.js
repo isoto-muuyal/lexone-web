@@ -123,7 +123,7 @@ async function uploadUserPhoto(session, file) {
 
 /**
  * Full Google sign-in: popup, backend socialsignin, session persistence.
- * `role` is 'user' or 'tasker'. Resolves to `{ ok: true, session }` or `{ ok: false, message }`.
+ * `role` is 'user' or 'tasker'. Resolves to `{ ok: true, session }` or `{ ok: false, message, error_code }`.
  * Rejects on popup errors (check `isSocialCancel`).
  */
 export async function googleSocialSignin(axios, role, extra = {}) {
@@ -134,7 +134,7 @@ export async function googleSocialSignin(axios, role, extra = {}) {
     });
     const data = response.data || {};
     if (data.status_code !== 200) {
-        return { ok: false, message: data.message || '' };
+        return { ok: false, message: data.message || '', error_code: data.error_code, cedula: data.cedula };
     }
     let session = data;
     if (role === 'user' && !data.user_image) {

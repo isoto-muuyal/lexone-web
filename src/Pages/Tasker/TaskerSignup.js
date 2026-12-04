@@ -9,6 +9,10 @@ import Swal from 'sweetalert2';
 import Loader from "react-loader-spinner";
 import i18next from "i18next";
 import { googleSocialSignin, isSocialCancel } from '../../utils/socialAuth';
+import CedulaVerification, { cedulaErrorText } from '../../components/Cedula/CedulaVerification';
+
+// Letters (with accents), spaces, apostrophes, dots and hyphens: the name is compared with the cédula.
+const NAME_FILTER = /[^A-Za-zÀ-ÖØ-öø-ÿ\s'.-]/g;
 
 const Toast = Swal.mixin({
     toast: true,
@@ -47,7 +51,9 @@ class TaskerSignup extends Component {
             general_info : {},
             loc_readonly : false,
             is_loading : false,
-            manual_location : false
+            manual_location : false,
+            cedula_token : null,      // from POST /cedula/verify, sent as cedula_token
+            cedula_name : ''          // name the token was verified for
         }
     }
     componentDidMount = () => {
@@ -124,9 +130,14 @@ class TaskerSignup extends Component {
     }
     social_signin = async () => {
         try {
-            const result = await googleSocialSignin(axios, 'tasker', { location: this.state.location });
+            // New lawyer accounts need a verified cédula (the API answers CEDULA_REQUIRED otherwise).
+            const extra = { location: this.state.location };
+            if (this.state.cedula_token) extra.cedula_token = this.state.cedula_token;
+            const result = await googleSocialSignin(axios, 'tasker', extra);
             if (!result.ok) {
-                this.setState({ t_and_c_err : result.message || i18next.t('Something Went Wrong, Try Again') });
+                const isCedulaError = result.error_code && result.error_code.indexOf('CEDULA') === 0;
+                if (isCedulaError && result.error_code !== 'CEDULA_REQUIRED') this.setState({ cedula_token : null });
+                this.setState({ t_and_c_err : isCedulaError ? cedulaErrorText(result) : (result.message || i18next.t('Something Went Wrong, Try Again')) });
                 return;
             }
             this.props.history.push('/');
@@ -157,6 +168,7 @@ class TaskerSignup extends Component {
         params.append('device_platform', 'web')
         params.append('language_type', 'en')
         params.append('device_mode', '0')
+        params.append('cedula_token', this.state.cedula_token)
         axios.post(`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/signup`, 
         params,config)
             .then(res => {
@@ -200,6 +212,10 @@ class TaskerSignup extends Component {
                                 }
                             });
                         });
+                    }
+                    else if (res.data.error_code && res.data.error_code.indexOf('CEDULA') === 0) {
+                        // expired token or cédula taken meanwhile: verify again
+                        this.setState({ t_and_c_err: cedulaErrorText(res.data), cedula_token: null });
                     }
                     else {
                         this.setState({t_and_c_err: res.data.message});
@@ -466,6 +482,10 @@ class TaskerSignup extends Component {
             this.setState({t_and_c_err: i18next.t('Check the Terms & Conditions!')});
             err++;
         }
+        else if(!this.state.cedula_token || this.state.cedula_name !== this.state.name.trim()) {
+            this.setState({t_and_c_err: i18next.t('LexOne Cedula Required')});
+            err++;
+        }
         else {
             this.setState({t_and_c_err:''});
         }
@@ -492,7 +512,7 @@ class TaskerSignup extends Component {
                                 </div>
                                 <form  className="floatingLabelStyle p-4 py-5 px-sm-5">
                                     <FloatingInputs labelName={ i18next.t('Name') }>
-                                        <input type="text" name="name" placeholder=" " onChange={(e) => this.setState({name : e.target.value.replace(/[^\w\s]/gi, "")})} value={this.state.name} maxLength="50"/>
+                                        <input type="text" name="name" placeholder=" " onChange={(e) => { const name = e.target.value.replace(NAME_FILTER, ""); this.setState(name.trim() === this.state.cedula_name ? { name } : { name, cedula_token : null }); }} value={this.state.name} maxLength="50"/>
                                         <p className="text-danger" id="name_err">{this.state.name_err}</p>
                                     </FloatingInputs>
 
@@ -539,6 +559,13 @@ class TaskerSignup extends Component {
                                         <p className="text-danger" maxLength="50" id="c_password_err">{this.state.c_password_err}</p>
                                     </FloatingInputs>
                                     
+
+                                    <CedulaVerification
+                                        name={this.state.name}
+                                        token={this.state.cedula_token}
+                                        onVerified={(token) => this.setState({ cedula_token : token, cedula_name : this.state.name.trim(), t_and_c_err : '' })}
+                                        onReset={() => this.setState({ cedula_token : null })}
+                                    />
 
                                     <div className="d-flex justify-content-center ">
                                         <div className="align-self-center">
