@@ -1,9 +1,7 @@
 import React from 'react';
-import LegalDocument, { resolveLegalContent } from './legal/LegalDocument';
-import privacyContent from './legal/privacyContent';
+import LegalDocument from './legal/LegalDocument';
 
-const PrivacyPolicy = () => (
-    <LegalDocument content={resolveLegalContent(privacyContent)} active="privacy" />
-);
+// Text: admin-edited version (Admin → Site content) or the default in legal/privacyContent.js.
+const PrivacyPolicy = () => <LegalDocument slug="privacy" />;
 
 export default PrivacyPolicy;

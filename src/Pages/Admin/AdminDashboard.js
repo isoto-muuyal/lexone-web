@@ -3,6 +3,7 @@ import { Button, Tabs, Select, Input, Modal } from 'antd';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import MetaDecorator from '../../components/MetaDecorator';
+import SiteContentTab from './SiteContentTab';
 import i18next from 'i18next';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
@@ -785,6 +786,9 @@ class AdminDashboard extends Component {
                         </TabPane>
                         <TabPane tab="Reportes" key="reports">
                             {this.render_reports_tab()}
+                        </TabPane>
+                        <TabPane tab={i18next.t('LexOne Site Content Tab')} key="site-content">
+                            <SiteContentTab />
                         </TabPane>
                     </Tabs>
                 </div>

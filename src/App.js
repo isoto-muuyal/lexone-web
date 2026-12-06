@@ -19,6 +19,7 @@ import Booking from './Pages/User/Booking/Booking';
 import Chat from './components/ChatModules/Chat';
 import ContactUs from './components/AdditionalPages/ContactUs';
 import Help from './components/AdditionalPages/Help';
+import About from './components/AdditionalPages/About';
 import Delete from './components/AdditionalPages/Delete';
 import PrivacyPolicy from './components/AdditionalPages/PrivacyPolicy';
 import TermsCondition from './components/AdditionalPages/TermsaAndCondition';
@@ -224,12 +225,13 @@ class App extends Component {
                   <Route exact path="/user/marketplace-view/:cat_id/:sub_cat_id" component={(props) => this.state.user_info === null ? (<MarketPlace {...props}/>) : this.state.user_info && this.state.user_info.type === 'user' ? (<MarketPlace {...props}/>) : this.state.user_info.type === 'tasker' && <Redirect to="/tasker"/>} />
                   {/* these routes working with out login */}
                   <Route exact path="/delete" component={() => (<Delete user_info={this.state.user_info ? this.state.user_info : {} } />)} />
-                  <Route exact path="/help" component={() => (<Help user_info={this.state.user_info ? this.state.user_info : {} } />)} />
+                  <Route exact path="/help" component={Help} />
+                  <Route exact path="/about" component={About} />
                   <Route exact path="/contactus/:helps_flag" component={() => (<ContactUs user_info = {this.state.user_info ? this.state.user_info : {}} />) } />
                   <Route exact path="/contracts" component={() => (<Contracts user_info = {this.state.user_info ? this.state.user_info : {}} />) } />
                   <Route exact path="/find-lawyers" component={(props) => (<FindLawyers {...props} user_info={this.state.user_info ? this.state.user_info : {}} />) } />
                   <Route exact path="/lawyers/:tasker_id" component={(props) => (<LawyerPublicProfile {...props} />)} />
-                  <Route exact path="/privacy-policy" component={() => (<PrivacyPolicy pri_pol_name = { this.state.user_info && this.state.user_info.type === 'tasker' ? this.state.help_info && this.state.help_info.items[1].name : this.state.help_info && this.state.help_info.items[0].name } pri_pol_description = { this.state.user_info && this.state.user_info.type === 'tasker' ? this.state.help_info && this.state.help_info.items[0].description : this.state.help_info && this.state.help_info.items[1].description } />) }  />
+                  <Route exact path="/privacy-policy" component={PrivacyPolicy} />
                   <Route exact path="/terms-condition" component={() => (<TermsCondition />)} />
                   <Route exact path="/terms-and-conditions" component={() => (<TermsCondition />)} />
                   <Route exact path="/tasker-terms-condition" component={() => (<TaskerTermsCondition />)} />

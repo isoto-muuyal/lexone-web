@@ -1,9 +1,7 @@
 import React from 'react';
-import LegalDocument, { resolveLegalContent } from './legal/LegalDocument';
-import termsContent from './legal/termsContent';
+import LegalDocument from './legal/LegalDocument';
 
-const TermsCondition = () => (
-    <LegalDocument content={resolveLegalContent(termsContent)} active="terms" />
-);
+// Text: admin-edited version (Admin → Site content) or the default in legal/termsContent.js.
+const TermsCondition = () => <LegalDocument slug="terms" />;
 
 export default TermsCondition;

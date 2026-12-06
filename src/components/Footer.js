@@ -37,7 +37,8 @@ const FooterContent = (props) => {
                 <div className="row">
                     <div className="col-lg-4 col-md-3">
                         <section className="footerLinkSection pt-0">
-                            <p className="footerLinks"> <NavLink className="footerNavLinks txtClr" to="/contactus/help"> { i18next.t("Help") } </NavLink></p>
+                            <p className="footerLinks"> <NavLink className="footerNavLinks txtClr" to="/help"> { i18next.t("Help") } </NavLink></p>
+                            <p className="footerLinks"> <NavLink className="footerNavLinks txtClr" to="/about"> { i18next.t("LexOne About Us") } </NavLink></p>
                             <p className="footerLinks"> <NavLink className="footerNavLinks txtClr" to="/contactus/form"> { i18next.t("Contact us") } </NavLink></p>
                             {/* {
                                 props.user_info && props.user_info.type && props.user_info.type !== 'tasker' &&
@@ -87,6 +88,8 @@ const FooterContent = (props) => {
                     <div className="d-flex flex-wrap">
                         <NavLink className="footerNavLinks txtClr mr-3" to="/terms-condition">{ i18next.t("Terms and Condition") }</NavLink>
                         <NavLink className="footerNavLinks txtClr mr-3" to="/privacy-policy">{ i18next.t("Privacy Policy") }</NavLink>
+                        <NavLink className="footerNavLinks txtClr mr-3" to="/about">{ i18next.t("LexOne About Us") }</NavLink>
+                        <NavLink className="footerNavLinks txtClr mr-3" to="/help">{ i18next.t("Help") }</NavLink>
                     </div>
 
                     <div className="d-flex">
