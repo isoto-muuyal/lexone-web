@@ -43,6 +43,8 @@ import TaskerMyBooking from './Pages/Tasker/MyBooking/TaskerMyBooking';
 import TaskerBookingConfirm from './Pages/Tasker/MyBooking/TaskerBookingConfirm';
 import ClientList from './Pages/Tasker/Clients/ClientList';
 import ClientDetail from './Pages/Tasker/Clients/ClientDetail';
+import CrmPage from './Pages/Tasker/Crm/CrmPage';
+import CrmClientDetail from './Pages/Tasker/Crm/CrmClientDetail';
 import CaseList from './Pages/Tasker/Cases/CaseList';
 import CaseDetail from './Pages/Tasker/Cases/CaseDetail';
 import CalendarPage from './Pages/Tasker/Calendar/CalendarPage';
@@ -262,6 +264,8 @@ class App extends Component {
                   <Route exact path="/tasker/my-service/view" component={(props) => this.state.user_info && this.state.user_info.type !== undefined && this.state.user_info.type === 'tasker' ? (<MyServiceView {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />
                   <Route exact path="/tasker/clients" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<ClientList {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />
                   <Route exact path="/tasker/clients/:client_id" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<ClientDetail {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />
+                  <Route exact path="/tasker/crm" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<CrmPage {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />
+                  <Route exact path="/tasker/crm/clients/:crm_id" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<CrmClientDetail {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />
                   <Route exact path="/tasker/cases" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<CaseList {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />
                   <Route exact path="/tasker/cases/:case_id" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<CaseDetail {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />
                   <Route exact path="/tasker/calendar" component={(props) => this.state.user_info && this.state.user_info.type === 'tasker' ? (<CalendarPage {...props} />) : (<Redirect to="/tasker/tasker-login"/>)} />

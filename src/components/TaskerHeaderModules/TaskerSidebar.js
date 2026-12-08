@@ -450,6 +450,12 @@ class TaskerSideBar extends React.Component {
                                         </Link>
                                     </Menu.Item>
 
+                                    <Menu.Item key="15" onClick={this.onClose}>
+                                        <Link to="/tasker/crm">
+                                            <span className="fM">{i18next.t("CRM")}</span>
+                                        </Link>
+                                    </Menu.Item>
+
                                     <Menu.Item key="11" onClick={this.onClose}>
                                         <Link to="/tasker/clients">
                                             <span className="fM">{i18next.t("Clients")}</span>
