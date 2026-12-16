@@ -238,5 +238,7 @@
     "LexOne Config Url Invalid" : "يجب أن يبدأ الرابط بـ https://",
     "LexOne Doc Share With Client" : "العميل",
     "LexOne Doc Share Help" : "مشاركة هذا المستند مع العميل (\"مستنداتي\")",
-    "LexOne Doc Share No Client" : "اربط القضية بعميل أولاً (أنشئها من موعده)"
+    "LexOne Doc Share No Client" : "اربط القضية بعميل أولاً (أنشئها من موعده)",
+    "LexOne Request Constancia" : "طلب شهادة الوضع المهني",
+    "LexOne Config Constancia Url" : "رابط \"طلب شهادة الوضع المهني\""
 }

@@ -505,5 +505,7 @@
     "LexOne Config Url Invalid" : "Le lien doit commencer par https://",
     "LexOne Doc Share With Client" : "Client",
     "LexOne Doc Share Help" : "Partager ce document avec le client (« Mes documents »)",
-    "LexOne Doc Share No Client" : "Liez d'abord le dossier à un client (créez-le depuis son rendez-vous)"
+    "LexOne Doc Share No Client" : "Liez d'abord le dossier à un client (créez-le depuis son rendez-vous)",
+    "LexOne Request Constancia" : "Demander l'attestation de situation professionnelle",
+    "LexOne Config Constancia Url" : "Lien « Attestation de situation professionnelle »"
 }

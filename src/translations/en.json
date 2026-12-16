@@ -599,5 +599,7 @@
     "LexOne Config Url Invalid": "The link must start with https://",
     "LexOne Doc Share With Client": "Client",
     "LexOne Doc Share Help": "Share this document with the client (\"My documents\")",
-    "LexOne Doc Share No Client": "Link the case to a client first (create it from their appointment)"
+    "LexOne Doc Share No Client": "Link the case to a client first (create it from their appointment)",
+    "LexOne Request Constancia": "Request Professional Status Certificate",
+    "LexOne Config Constancia Url": "\"Request Professional Status Certificate\" link"
 }
