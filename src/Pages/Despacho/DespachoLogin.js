@@ -6,6 +6,7 @@ import { Button } from 'antd';
 import axios from 'axios';
 import MetaDecorator from '../../components/MetaDecorator';
 import i18next from 'i18next';
+import CertificationLink from '../../components/CertificationLink';
 
 class DespachoLogin extends Component {
     constructor(props) {
@@ -120,6 +121,7 @@ class DespachoLogin extends Component {
                 <Button onClick={this.authenticate_despacho} size="large" className="PrimaryBtn lg my-3" block>{i18next.t('Login')}</Button>
                 <p className="text-danger">{this.state.login_err}</p>
                 <p className="mb-0 text-center">{i18next.t('LexOne No Account Yet')} <Link to="/despacho/despacho-signup">{i18next.t('Signup')}</Link></p>
+                <CertificationLink />
             </form>
         </div>
     );

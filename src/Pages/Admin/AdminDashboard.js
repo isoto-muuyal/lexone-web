@@ -4,6 +4,7 @@ import axios from 'axios';
 import Swal from 'sweetalert2';
 import MetaDecorator from '../../components/MetaDecorator';
 import SiteContentTab from './SiteContentTab';
+import AppConfigTab from './AppConfigTab';
 import i18next from 'i18next';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
@@ -789,6 +790,9 @@ class AdminDashboard extends Component {
                         </TabPane>
                         <TabPane tab={i18next.t('LexOne Site Content Tab')} key="site-content">
                             <SiteContentTab />
+                        </TabPane>
+                        <TabPane tab={i18next.t('LexOne Config Tab')} key="config">
+                            <AppConfigTab />
                         </TabPane>
                     </Tabs>
                 </div>

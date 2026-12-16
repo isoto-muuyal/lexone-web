@@ -591,5 +591,13 @@
     "LexOne Site Content Load Error": "No se pudo cargar el contenido del sitio.",
     "LexOne Site Content Required": "El título y el texto son obligatorios.",
     "LexOne Site Content Discard": "Tienes cambios sin guardar. ¿Descartarlos?",
-    "LexOne Site Content Discard Confirm": "Descartar"
+    "LexOne Site Content Discard Confirm": "Descartar",
+    "LexOne Request Certification": "Solicitar certificación",
+    "LexOne Config Tab": "Configuración",
+    "LexOne Config Certification Url": "Enlace de \"Solicitar certificación\"",
+    "LexOne Config Certification Help": "Se muestra como botón al final de las pantallas de inicio de sesión (web, iOS, Android). Déjalo vacío para ocultarlo.",
+    "LexOne Config Url Invalid": "El enlace debe empezar con https://",
+    "LexOne Doc Share With Client": "Cliente",
+    "LexOne Doc Share Help": "Compartir este documento con el cliente (\"Mis documentos\")",
+    "LexOne Doc Share No Client": "Primero vincula el caso a un cliente (créalo desde su cita)"
 }

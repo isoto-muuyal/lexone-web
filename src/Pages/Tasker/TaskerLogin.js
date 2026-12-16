@@ -12,6 +12,7 @@ import { googleSocialSignin, isSocialCancel } from '../../utils/socialAuth';
 import StyledFirebaseAuth from 'react-firebaseui/StyledFirebaseAuth';
 import MockLoginHint from '../../components/MockLoginHint';
 import { isMockAuthEnabled, persistMockSession, tryMockLawyerLogin } from '../../utils/mockAuth';
+import CertificationLink from '../../components/CertificationLink';
 
 const fcm_config = {
     apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
@@ -287,6 +288,7 @@ class TaskerLogin extends React.Component {
                                     <p className="text-danger">{this.state.login_err}</p>
                                     <p className="text-success">{this.state.login_succ}</p>
                                     <p className="mb-0 text-center">{ i18next.t("Haven't account") } ? <Link to="/tasker/tasker-signup">{ i18next.t("Signup") }</Link></p>
+                                    <CertificationLink />
 
                                 </form>
                             </div>

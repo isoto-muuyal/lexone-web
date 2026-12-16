@@ -1,6 +1,7 @@
 import React, { Component } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Drawer, Modal, Select } from 'antd';
+import { Button, Drawer, Modal, Select, Switch, Tooltip } from 'antd';
+import i18next from 'i18next';
 import axios from 'axios';
 import MetaDecorator from '../../../components/MetaDecorator';
 import { isMockToken, MOCK_CASES, MOCK_CLIENTS } from '../../../utils/mockAuth';
@@ -67,6 +68,23 @@ class CaseDetail extends Component {
         };
         this.file_input_ref = React.createRef();
     }
+
+    // Share/unshare a document with the client linked to this case ("Mis documentos").
+    toggle_share = (doc, shared) => {
+        const { cas, documents, is_mock } = this.state;
+        const apply = (updated) => this.setState({
+            documents: documents.map((d) => (d.doc_id === doc.doc_id ? { ...d, shared_with_client: updated } : d)),
+        });
+        if (is_mock) return apply(shared);
+        axios.put(
+            `${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${cas.case_id}/documents/${doc.doc_id}/share`,
+            { tasker_id: this.get_tasker_id(), shared },
+            { headers: { 'Content-Type': 'application/json', Authorization: localStorage.getItem('access_token') } }
+        ).then((res) => {
+            if (res.data.status_code === 200) apply(Boolean(res.data.document && res.data.document.shared_with_client));
+            else Modal.error({ title: res.data.message || i18next.t('Something Went Wrong, Try Again') });
+        }).catch(() => Modal.error({ title: i18next.t('Something Went Wrong, Try Again') }));
+    };
 
     get_tasker_id() {
         const user = JSON.parse(localStorage.getItem('user') || 'null');
@@ -530,6 +548,17 @@ class CaseDetail extends Component {
                                                     <span className="lexone-doc-date">{doc.date}</span>
                                                 </div>
                                                 <div className="d-flex align-items-center" style={{ gap: 8 }}>
+                                                    <Tooltip title={cas.client_user_id ? i18next.t('LexOne Doc Share Help') : i18next.t('LexOne Doc Share No Client')}>
+                                                        <span className="d-flex align-items-center font-sm" style={{ gap: 4, whiteSpace: 'nowrap' }}>
+                                                            <Switch
+                                                                size="small"
+                                                                checked={Boolean(doc.shared_with_client)}
+                                                                disabled={!is_mock && !cas.client_user_id}
+                                                                onChange={(v) => this.toggle_share(doc, v)}
+                                                            />
+                                                            {i18next.t('LexOne Doc Share With Client')}
+                                                        </span>
+                                                    </Tooltip>
                                                     <span className="lexone-doc-version">v{doc.version}</span>
                                                     <a
                                                         href={`${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/cases/${cas.case_id}/documents/${doc.doc_id}/download?tasker_id=${this.get_tasker_id()}`}

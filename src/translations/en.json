@@ -591,5 +591,13 @@
     "LexOne Site Content Load Error": "The site content could not be loaded.",
     "LexOne Site Content Required": "Title and text are required.",
     "LexOne Site Content Discard": "You have unsaved changes. Discard them?",
-    "LexOne Site Content Discard Confirm": "Discard"
+    "LexOne Site Content Discard Confirm": "Discard",
+    "LexOne Request Certification": "Request certification",
+    "LexOne Config Tab": "Settings",
+    "LexOne Config Certification Url": "\"Request certification\" link",
+    "LexOne Config Certification Help": "Shown as a button at the bottom of the login screens (web, iOS, Android). Leave empty to hide it.",
+    "LexOne Config Url Invalid": "The link must start with https://",
+    "LexOne Doc Share With Client": "Client",
+    "LexOne Doc Share Help": "Share this document with the client (\"My documents\")",
+    "LexOne Doc Share No Client": "Link the case to a client first (create it from their appointment)"
 }

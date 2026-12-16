@@ -230,5 +230,13 @@
     "LexOne Site Content Load Error": "تعذر تحميل محتوى الموقع.",
     "LexOne Site Content Required": "العنوان والنص مطلوبان.",
     "LexOne Site Content Discard": "لديك تغييرات غير محفوظة. هل تريد تجاهلها؟",
-    "LexOne Site Content Discard Confirm": "تجاهل"
+    "LexOne Site Content Discard Confirm": "تجاهل",
+    "LexOne Request Certification" : "طلب الاعتماد",
+    "LexOne Config Tab" : "الإعدادات",
+    "LexOne Config Certification Url" : "رابط \"طلب الاعتماد\"",
+    "LexOne Config Certification Help" : "يظهر كزر أسفل شاشات تسجيل الدخول (الويب، iOS، أندرويد). اتركه فارغاً لإخفائه.",
+    "LexOne Config Url Invalid" : "يجب أن يبدأ الرابط بـ https://",
+    "LexOne Doc Share With Client" : "العميل",
+    "LexOne Doc Share Help" : "مشاركة هذا المستند مع العميل (\"مستنداتي\")",
+    "LexOne Doc Share No Client" : "اربط القضية بعميل أولاً (أنشئها من موعده)"
 }
