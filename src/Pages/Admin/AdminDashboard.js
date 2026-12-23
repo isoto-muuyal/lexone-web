@@ -52,6 +52,8 @@ class AdminDashboard extends Component {
             sub_plan_filter: '',
             sub_override_modal: null,
             sub_override_form: { plan: 'basic', status: 'active' },
+            reset_password_result: null,
+            resetting_user_id: null,
         };
         this.banner_input_ref = React.createRef();
     }
@@ -161,6 +163,47 @@ class AdminDashboard extends Component {
             console.error('verify user failed', error);
             Swal.fire({ icon: 'error', title: i18next.t('Something Went Wrong, Try Again') });
         });
+    };
+
+    reset_user_password = (user) => {
+        Swal.fire({
+            title: 'Issue one-time password?',
+            text: `This will invalidate current sessions for ${user.name} and require a password change at the next web login.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Generate temporary password',
+            cancelButtonText: 'Cancel',
+        }).then((result) => {
+            if (!result.isConfirmed) return;
+            this.setState({ resetting_user_id: user.user_id });
+            axios.post(
+                `${process.env.REACT_APP_BASE_URL}/web/api/v1/admin/users/${user.user_id}/reset-password`,
+                null,
+                this.auth_config()
+            ).then((res) => {
+                this.setState({ resetting_user_id: null });
+                if (res.data && res.data.status_code === 200) {
+                    this.setState({ reset_password_result: { name: user.name, password: res.data.temporary_password } });
+                } else {
+                    Swal.fire({ icon: 'error', title: res.data.message || i18next.t('Something Went Wrong, Try Again') });
+                }
+            }).catch((error) => {
+                this.setState({ resetting_user_id: null });
+                console.error('reset user password failed', error);
+                Swal.fire({ icon: 'error', title: i18next.t('Something Went Wrong, Try Again') });
+            });
+        });
+    };
+
+    copy_temporary_password = async () => {
+        const password = this.state.reset_password_result && this.state.reset_password_result.password;
+        if (!password || !navigator.clipboard) return;
+        try {
+            await navigator.clipboard.writeText(password);
+            Toast.fire({ icon: 'success', title: 'Temporary password copied' });
+        } catch (error) {
+            Toast.fire({ icon: 'error', title: 'Could not copy password' });
+        }
     };
 
     delete_user = (user_id) => {
@@ -368,6 +411,13 @@ class AdminDashboard extends Component {
                                                 ) : (
                                                     <Button size="small" type="primary" onClick={() => this.set_verified(u.user_id, 1)}>{i18next.t('LexOne Approve')}</Button>
                                                 ))}
+                                                {(u.role === 'user' || u.role === 'tasker') && (
+                                                    <Button
+                                                        size="small"
+                                                        loading={this.state.resetting_user_id === u.user_id}
+                                                        onClick={() => this.reset_user_password(u)}
+                                                    >Reset password</Button>
+                                                )}
                                                 {u.status === 0 ? (
                                                     <Button size="small" onClick={() => this.unfreeze_user(u.user_id)}>{i18next.t('LexOne Unfreeze')}</Button>
                                                 ) : (
@@ -796,6 +846,23 @@ class AdminDashboard extends Component {
                         </TabPane>
                     </Tabs>
                 </div>
+                <Modal
+                    title="Temporary password generated"
+                    open={!!this.state.reset_password_result}
+                    footer={null}
+                    onCancel={() => this.setState({ reset_password_result: null })}
+                >
+                    {this.state.reset_password_result && (
+                        <>
+                            <p>Share this password securely with {this.state.reset_password_result.name}. It is shown only once and permits one web login. The user must choose a new password immediately after login.</p>
+                            <Input.Password value={this.state.reset_password_result.password} readOnly />
+                            <div className="d-flex justify-content-end mt-3" style={{ gap: 8 }}>
+                                <Button onClick={this.copy_temporary_password}>Copy password</Button>
+                                <Button type="primary" onClick={() => this.setState({ reset_password_result: null })}>Done</Button>
+                            </div>
+                        </>
+                    )}
+                </Modal>
             </React.Fragment>
         );
     }

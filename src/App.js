@@ -71,6 +71,7 @@ import FindLawyers from './Pages/User/FindLawyers';
 import MyAppointments from './Pages/User/ClientPortal/MyAppointments';
 import MyCases from './Pages/User/ClientPortal/MyCases';
 import LawyerPublicProfile from './Pages/Tasker/LawyerPublicProfile';
+import RequiredPasswordChange from './components/RequiredPasswordChange';
 const mapStateToProps=(props)=> {
   return {
       loginvalue : props.isLogged
@@ -119,6 +120,24 @@ class App extends Component {
       this.setState({ user_info });
     }
   }
+  componentDidMount = () => {
+    this.password_change_interceptor = axios.interceptors.response.use((response) => {
+      if (response.data && response.data.code === 'PASSWORD_CHANGE_REQUIRED') {
+        const user_info = safeParseUser();
+        if (user_info && !user_info.must_change_password) {
+          user_info.must_change_password = true;
+          localStorage.setItem('user', JSON.stringify(user_info));
+          this.setState({ user_info });
+        }
+      }
+      return response;
+    });
+  }
+  componentWillUnmount = () => {
+    if (this.password_change_interceptor !== undefined) {
+      axios.interceptors.response.eject(this.password_change_interceptor);
+    }
+  }
   update_device_token = () => {
     if(localStorage.getItem('device_token') === null) {
       const messaging = firebase.messaging()
@@ -163,6 +182,13 @@ class App extends Component {
       this.setState({ user_info: null });
     }
   }
+  completeRequiredPasswordChange = () => {
+    const user_info = safeParseUser();
+    if (!user_info) return;
+    user_info.must_change_password = false;
+    localStorage.setItem('user', JSON.stringify(user_info));
+    this.setState({ user_info });
+  }
   async get_appdefault(){ 
     if(localStorage.getItem('general_info') !== null) {
       // localStorage.removeItem('general_info');
@@ -190,11 +216,13 @@ class App extends Component {
     return (
       <div className="App">
           <BrowserRouter history={createBrowserHistory}>
-            <Header user={this.state.user_info && this.state.user_info} />
+            <Header user={this.state.user_info && !this.state.user_info.must_change_password ? this.state.user_info : null} />
             <ScrollRestoration />
             <div className="center_pos">
               <div>
-                <Switch>
+                {this.state.user_info && this.state.user_info.must_change_password ? (
+                  <RequiredPasswordChange userInfo={this.state.user_info} onComplete={this.completeRequiredPasswordChange} />
+                ) : <Switch>
                   {/* these routes working with out login */}
                   <Route exact path="/" component={(props) => {
                     const u = this.state.user_info;
@@ -278,7 +306,7 @@ class App extends Component {
                   <Route exact path="/tasker/update-payout" component={UpdatePayoutInfo} />
                   {/* these routes working with tasker login only */}
                   <Route component={NotFound} />
-                </Switch>
+                </Switch>}
               </div>
               <Footer general_info={this.state.general_info} />
               
